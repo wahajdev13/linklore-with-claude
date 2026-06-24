@@ -1,51 +1,34 @@
 import useScrollReveal from "../hooks/useScrollReveal";
 
-const templates = [
-  {
-    title: "Birthday Memory",
-    description:
-      "A heartfelt page for photos, messages, and little moments that deserve to live beautifully online.",
-    price: "$5 - $12",
-    gradient: "from-pink-500/30 via-rose-400/20 to-purple-500/30",
-    accent: "Most loved",
-  },
-  {
-    title: "Forever Begins",
-    description:
-      "A cinematic reveal built for anticipation, emotion, and the kind of question that changes everything.",
-    price: "$10 - $20",
-    gradient: "from-fuchsia-500/30 via-pink-500/20 to-violet-500/30",
-    accent: "Signature",
-  },
-  {
-    title: "Anniversary Timeline",
-    description:
-      "A romantic timeline that turns your shared milestones into a keepsake you can revisit anytime.",
-    price: "$8 - $18",
-    gradient: "from-violet-500/30 via-purple-500/20 to-pink-500/30",
-    accent: "Keepsake",
-  },
-];
+import { useState, useEffect } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../firebase";
+import TemplateDetailModal from "./TemplateDetailModal";
 
-function TemplateCard({ template, visible, index }) {
+function TemplateCard({ template, visible, index, onClick }) {
   return (
     <article
-      className={`reveal ${visible ? "active" : ""}`}
+      className={`reveal cursor-pointer ${visible ? "active" : ""}`}
       style={{ transitionDelay: `${index * 120}ms` }}
+      onClick={onClick}
     >
       <div className="group relative overflow-hidden rounded-[28px] border border-[#232335] bg-[#12121A]/80 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:scale-[1.02] hover:border-pink-400/40">
         <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[linear-gradient(180deg,rgba(255,255,255,0.08),transparent_28%)] opacity-70" />
         <div className="pointer-events-none absolute -inset-px rounded-[28px] bg-gradient-to-r from-pink-500/0 via-fuchsia-400/0 to-purple-500/0 opacity-0 blur-xl transition-all duration-300 group-hover:from-pink-500/25 group-hover:via-fuchsia-400/20 group-hover:to-purple-500/25 group-hover:opacity-100" />
 
         <div
-          className={`relative mb-5 h-44 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${template.gradient}`}
+          className={`relative mb-5 h-44 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${template.gradient || 'from-pink-500/30 to-purple-500/30'}`}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.16),transparent_45%)]" />
-          <div className="absolute inset-x-6 top-5 h-24 rounded-[18px] border border-white/15 bg-black/20 backdrop-blur-md" />
-          <div className="absolute inset-x-10 bottom-5 h-10 rounded-full border border-white/10 bg-white/10 backdrop-blur-md" />
-          <div className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-white/75">
-            {template.accent}
-          </div>
+          {template.thumbnail ? (
+            <img src={template.thumbnail} alt={template.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+          ) : (
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.16),transparent_45%)]" />
+          )}
+          {template.accent && (
+            <div className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-white/75">
+              {template.accent}
+            </div>
+          )}
         </div>
 
         <div className="relative">
@@ -57,18 +40,25 @@ function TemplateCard({ template, visible, index }) {
             {template.title}
           </h3>
 
-          <p className="mt-3 min-h-[72px] text-sm leading-6 text-white/60">
+          <p className="mt-3 min-h-[72px] text-sm leading-6 text-white/60 line-clamp-3">
             {template.description}
           </p>
 
           <div className="mt-5 flex items-center justify-between gap-4">
             <div>
               <p className="text-[11px] uppercase tracking-[0.2em] text-white/35">
-                Price Range
+                Price
               </p>
-              <p className="mt-1 text-sm font-medium text-white/80">
-                {template.price}
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <p className="text-sm font-medium text-white/80">
+                  {template.price}
+                </p>
+                {template.discount && (
+                  <span className="text-[10px] bg-pink-500/20 text-pink-400 px-1.5 py-0.5 rounded">
+                    {template.discount}% OFF
+                  </span>
+                )}
+              </div>
             </div>
             <div className="h-px flex-1 bg-gradient-to-r from-white/0 via-white/10 to-white/0" />
           </div>
@@ -84,6 +74,54 @@ function TemplateCard({ template, visible, index }) {
 
 export default function TemplatesSection() {
   const { ref, isVisible } = useScrollReveal();
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  
+  // Filter States
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedPriceRange, setSelectedPriceRange] = useState('All');
+
+  const categories = ['All', 'Memories', 'Proposal', 'Valentine', 'Birthday'];
+  const priceRanges = ['All', 'Under $10', '$10 - $20', 'Over $20'];
+
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      try {
+        const querySnapshot = await getDocs(collection(db, "templates"));
+        const fetchedTemplates = [];
+        querySnapshot.forEach((doc) => {
+          fetchedTemplates.push({ id: doc.id, ...doc.data() });
+        });
+        setTemplates(fetchedTemplates);
+      } catch (error) {
+        console.error("Error fetching templates: ", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTemplates();
+  }, []);
+
+  const getNumericPrice = (priceStr) => {
+    if (!priceStr) return 0;
+    const match = String(priceStr).match(/\d+(\.\d+)?/);
+    return match ? parseFloat(match[0]) : 0;
+  };
+
+  const filteredTemplates = templates.filter(template => {
+    const matchCategory = selectedCategory === 'All' || template.category === selectedCategory;
+    
+    let matchPrice = true;
+    if (selectedPriceRange !== 'All') {
+      const price = getNumericPrice(template.price);
+      if (selectedPriceRange === 'Under $10') matchPrice = price < 10;
+      else if (selectedPriceRange === '$10 - $20') matchPrice = price >= 10 && price <= 20;
+      else if (selectedPriceRange === 'Over $20') matchPrice = price > 20;
+    }
+    
+    return matchCategory && matchPrice;
+  });
 
   return (
     <section
@@ -117,17 +155,81 @@ export default function TemplatesSection() {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-          {templates.map((template, index) => (
-            <TemplateCard
-              key={template.title}
-              template={template}
-              visible={isVisible}
-              index={index}
-            />
-          ))}
+        <div className="flex flex-col lg:flex-row gap-10">
+          {/* Sidebar Filters */}
+          <aside className={`reveal lg:w-64 shrink-0 ${isVisible ? "active" : ""}`} style={{ transitionDelay: "200ms" }}>
+            <div className="sticky top-24 space-y-8 p-6 rounded-3xl bg-[#12121A]/80 border border-white/10 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+              <div>
+                <h3 className="text-xs uppercase tracking-[0.2em] text-white/50 mb-4 font-semibold">Category</h3>
+                <div className="space-y-2">
+                  {categories.map(cat => (
+                    <label key={cat} className="flex items-center gap-3 cursor-pointer group">
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${selectedCategory === cat ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
+                        {selectedCategory === cat && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                      </div>
+                      <span className={`text-sm transition-colors ${selectedCategory === cat ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{cat}</span>
+                      <input type="radio" name="category" value={cat} checked={selectedCategory === cat} onChange={(e) => setSelectedCategory(e.target.value)} className="hidden" />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="h-px w-full bg-gradient-to-r from-white/0 via-white/10 to-white/0" />
+
+              <div>
+                <h3 className="text-xs uppercase tracking-[0.2em] text-white/50 mb-4 font-semibold">Price Range</h3>
+                <div className="space-y-2">
+                  {priceRanges.map(range => (
+                    <label key={range} className="flex items-center gap-3 cursor-pointer group">
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${selectedPriceRange === range ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
+                        {selectedPriceRange === range && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                      </div>
+                      <span className={`text-sm transition-colors ${selectedPriceRange === range ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{range}</span>
+                      <input type="radio" name="priceRange" value={range} checked={selectedPriceRange === range} onChange={(e) => setSelectedPriceRange(e.target.value)} className="hidden" />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Templates Grid */}
+          <div className="flex-1">
+            {loading ? (
+              <div className="flex justify-center items-center h-64">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-pink-500 border-t-transparent" />
+              </div>
+            ) : filteredTemplates.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-64 text-center border border-dashed border-white/10 rounded-3xl bg-white/5">
+                <p className="text-white/60 mb-2">No templates found matching your criteria.</p>
+                <button 
+                  onClick={() => { setSelectedCategory('All'); setSelectedPriceRange('All'); }}
+                  className="text-sm text-pink-400 hover:text-pink-300 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-2">
+                {filteredTemplates.map((template, index) => (
+                  <TemplateCard
+                    key={template.id}
+                    template={template}
+                    visible={isVisible}
+                    index={index}
+                    onClick={() => setSelectedTemplate(template)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      <TemplateDetailModal 
+        template={selectedTemplate} 
+        onClose={() => setSelectedTemplate(null)} 
+      />
     </section>
   );
 }

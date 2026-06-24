@@ -1,13 +1,21 @@
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import TemplatesSection from './components/TemplatesSection';
+import { Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
+import Login from './pages/admin/Login';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import ProtectedRoute from './pages/admin/ProtectedRoute';
+import TemplatePage from './pages/TemplatePage';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#0B0B0F] text-white font-sans selection:bg-[#EC4899]/30">
-      <Navbar />
-      <Hero />
-      <TemplatesSection />
-    </div>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/admin" element={
+        <ProtectedRoute>
+          <AdminDashboard />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/login" element={<Login />} />
+      <Route path="/template/:id" element={<TemplatePage />} />
+    </Routes>
   );
 }
