@@ -144,7 +144,7 @@ export default function AdminDashboard() {
   const finalPrice = Math.max(0, numericPrice - discountAmount).toFixed(2);
 
   return (
-    <div className="min-h-screen bg-[#0B0B0F] text-white font-sans selection:bg-[#EC4899]/30">
+    <div className="min-h-screen bg-transparent text-white font-sans selection:bg-[#EC4899]/30">
       {/* Top Navigation */}
       <nav className="sticky top-0 z-30 bg-[#0B0B0F]/80 backdrop-blur-xl border-b border-white/5 px-6 md:px-12 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">

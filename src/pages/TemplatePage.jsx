@@ -1,8 +1,20 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { MessageCircle, Sparkles, Clock, CheckCheck } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import Navbar from '../components/Navbar';
+import OrderForm from '../components/OrderForm';
+
+function getYouTubeEmbedUrl(url) {
+  if (!url) return null;
+  const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  if (match && match[2].length === 11) {
+    return `https://www.youtube.com/embed/${match[2]}`;
+  }
+  return null;
+}
 
 export default function TemplatePage() {
   const { id } = useParams();
@@ -31,7 +43,7 @@ export default function TemplatePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B0B0F] text-white flex items-center justify-center">
+      <div className="min-h-screen bg-transparent text-white flex items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-pink-500 border-t-transparent" />
       </div>
     );
@@ -39,87 +51,113 @@ export default function TemplatePage() {
 
   if (!template) {
     return (
-      <div className="min-h-screen bg-[#0B0B0F] text-white flex flex-col items-center justify-center">
-        <h1 className="text-2xl font-bold mb-4">Template Not Found</h1>
-        <button onClick={() => navigate('/')} className="text-pink-400 hover:text-pink-300">Go back home</button>
+      <div className="min-h-screen bg-transparent text-white flex flex-col items-center justify-center px-6">
+        <h1 className="text-3xl font-bold tracking-tight mb-4">Template Not Found</h1>
+        <button onClick={() => navigate('/')} className="text-pink-400 transition-colors duration-200 hover:text-pink-300 active:scale-95 cursor-pointer">Go back home</button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0B0F] text-white font-sans selection:bg-[#EC4899]/30">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(236,72,153,0.16),transparent_28%),radial-gradient(circle_at_top_right,rgba(168,85,247,0.14),transparent_24%),linear-gradient(180deg,transparent_0%,transparent_55%,#10101A_100%)] text-white font-sans selection:bg-[#EC4899]/30">
       <Navbar />
-      
-      <main className="pt-32 pb-24 px-6 max-w-6xl mx-auto">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left: Media */}
-          <div className="relative rounded-[2rem] overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(236,72,153,0.1)]">
-            <div className="aspect-[4/3] bg-black/40">
-              {template.videoLink ? (
-                <iframe 
-                  src={template.videoLink} 
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : template.thumbnail ? (
-                <img src={template.thumbnail} alt={template.title} className="w-full h-full object-cover" />
-              ) : (
-                <div className={`w-full h-full bg-gradient-to-br ${template.gradient || 'from-pink-500/30 to-purple-500/30'}`} />
-              )}
-            </div>
-          </div>
 
-          {/* Right: Checkout / Info */}
-          <div>
-            {template.accent && (
-              <span className="inline-block px-3 py-1 mb-6 text-[10px] uppercase tracking-widest text-pink-400 border border-pink-400/30 rounded-full bg-pink-500/10">
-                {template.accent}
+      <main className="pt-32 md:pt-36 pb-24 md:pb-28 px-6 max-w-6xl mx-auto">
+
+        {/* Template header */}
+        <div className="mb-16 md:mb-20">
+          {template.accent && (
+            <span className="inline-block px-3.5 py-1.5 mb-5 text-[10px] font-medium uppercase tracking-[0.32em] text-pink-300 border border-pink-400/20 rounded-full bg-pink-500/10 shadow-[0_10px_35px_rgba(236,72,153,0.12)]">
+              {template.accent}
+            </span>
+          )}
+          <h1 className="text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[0.95] mb-5 max-w-4xl">{template.title}</h1>
+          <p className="text-base md:text-xl text-white/58 leading-8 max-w-2xl">{template.description}</p>
+        </div>
+
+        {/* Pricing badge */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mb-16 md:mb-20">
+          <div className="flex items-end gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-3 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
+            <span className="text-4xl md:text-[2.75rem] font-semibold tracking-[-0.04em] text-white">{template.price}</span>
+            {template.discount && (
+              <span className="text-[11px] font-semibold tracking-[0.24em] uppercase text-pink-300 bg-pink-400/10 px-2.5 py-1 rounded-full mb-1 border border-pink-400/20">
+                {template.discount}% OFF
               </span>
             )}
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-6">{template.title}</h1>
-            <p className="text-lg text-white/60 leading-relaxed mb-10">
-              {template.description}
-            </p>
+          </div>
+          <span className="text-[11px] uppercase tracking-[0.28em] text-white/35">One-time payment · Lifetime access</span>
+        </div>
 
-            <div className="bg-[#12121A]/80 border border-white/10 rounded-3xl p-8 mb-8 backdrop-blur-xl">
-              <div className="flex items-center justify-between mb-8 pb-8 border-b border-white/10">
-                <span className="text-white/60">Total Price</span>
-                <div className="text-right">
-                  <div className="flex items-end gap-3 justify-end">
-                    <span className="text-4xl font-semibold">{template.price}</span>
-                    {template.discount && (
-                      <span className="text-sm font-medium text-pink-400 bg-pink-400/10 px-2 py-0.5 rounded mb-1">
-                        {template.discount}% OFF
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-white/40 mt-2">One-time payment. Lifetime access.</p>
-                </div>
+        {/* Two-column: Video | Order Form */}
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+
+          {/* Left: Video / Media — sticky on desktop */}
+          <div className="lg:sticky lg:top-28">
+            <div className="relative rounded-[2rem] overflow-hidden border border-white/10 bg-white/[0.03] shadow-[0_8px_30px_rgba(0,0,0,0.35),0_0_60px_rgba(236,72,153,0.12)] backdrop-blur-xl">
+              <div className="aspect-[4/3] bg-black/50 relative flex items-center justify-center">
+                {template.videoLink ? (
+                  getYouTubeEmbedUrl(template.videoLink) ? (
+                    <iframe
+                      src={getYouTubeEmbedUrl(template.videoLink)}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <p className="text-white/50 text-sm">Video preview unavailable</p>
+                  )
+                ) : template.thumbnail ? (
+                  <img src={template.thumbnail} alt={template.title} className="w-full h-full object-cover" />
+                ) : (
+                  <div className={`w-full h-full bg-gradient-to-br ${template.gradient || 'from-pink-500/30 to-purple-500/30'}`} />
+                )}
               </div>
-
-              <button className="w-full rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-5 text-base font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all hover:shadow-[0_0_40px_rgba(236,72,153,0.3)] hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                Complete Purchase
-              </button>
             </div>
-            
-            <ul className="space-y-4 text-sm text-white/50">
-              <li className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                Instant Delivery directly to your email
-              </li>
-              <li className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                Fully customizable assets included
-              </li>
-              <li className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                24/7 Premium Support
-              </li>
+
+            {/* Perks under the video */}
+            <ul className="mt-8 space-y-4 text-sm text-white/52">
+              {[
+                { text: 'Delivered Straight to Your WhatsApp', icon: MessageCircle },
+                { text: 'Personalize Names, Message, Colors & More', icon: Sparkles },
+                { text: 'Delivered Within 1-2 Days', icon: Clock },
+              ].map(({ text, icon: Icon }) => (
+                <li key={text} className="flex items-center gap-3.5 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+                  <Icon className="w-4 h-4 text-pink-400 flex-shrink-0" />
+                  {text}
+                </li>
+              ))}
             </ul>
           </div>
+
+          {/* Right: What You Get + Order Form */}
+          <div className="space-y-6">
+            <section className="rounded-[28px] border border-[#232335] bg-[#12121A]/80 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-pink-300">
+                What You Get
+              </p>
+              <ul className="mt-5 space-y-3.5">
+                {[
+                  'Personalized recipient name on your story website',
+                  "We'll personally deliver it to you on WhatsApp",
+                  'Preview the story before confirming payment',
+                  '1-2 day delivery',
+                  'Optional message, photos & color customization (extra charges apply)',
+                ].map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm text-white/68 shadow-[0_10px_30px_rgba(0,0,0,0.16)]"
+                  >
+                    <CheckCheck className="h-4 w-4 flex-shrink-0 text-pink-400" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <OrderForm templateName={template.title} />
+          </div>
         </div>
+
       </main>
     </div>
   );

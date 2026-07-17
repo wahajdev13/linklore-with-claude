@@ -1,4 +1,5 @@
 import useScrollReveal from "../hooks/useScrollReveal";
+import { Zap, Eye, MessageCircle } from "lucide-react";
 
 export default function Hero() {
   const { ref, isVisible } = useScrollReveal();
@@ -41,14 +42,39 @@ export default function Hero() {
         {/* buttons */}
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
 
-          <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 shadow-[0_0_40px_rgba(236,72,153,0.35)] hover:scale-105 transition">
+          <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 shadow-[0_0_40px_rgba(236,72,153,0.35)] hover:scale-105 active:scale-95 cursor-pointer transition-all">
             Start Your Story
           </button>
 
-          <button className="px-6 py-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 transition">
+          <button className="px-6 py-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:scale-105 active:scale-95 cursor-pointer transition-all">
             Explore Templates
           </button>
 
+        </div>
+
+        {/* trust strip */}
+        <div className="mt-12 flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <div 
+            className={`reveal flex items-center gap-2 px-4 py-2 rounded-full border border-[#232335] bg-[#12121A]/80 backdrop-blur-md text-sm font-medium text-white/70 ${isVisible ? "active" : ""}`}
+            style={{ transitionDelay: "100ms" }}
+          >
+            <Zap className="w-4 h-4 text-pink-400" />
+            <span>1-2 Day Delivery</span>
+          </div>
+          <div 
+            className={`reveal flex items-center gap-2 px-4 py-2 rounded-full border border-[#232335] bg-[#12121A]/80 backdrop-blur-md text-sm font-medium text-white/70 ${isVisible ? "active" : ""}`}
+            style={{ transitionDelay: "200ms" }}
+          >
+            <Eye className="w-4 h-4 text-pink-400" />
+            <span>Preview Before You Buy</span>
+          </div>
+          <div 
+            className={`reveal flex items-center gap-2 px-4 py-2 rounded-full border border-[#232335] bg-[#12121A]/80 backdrop-blur-md text-sm font-medium text-white/70 ${isVisible ? "active" : ""}`}
+            style={{ transitionDelay: "300ms" }}
+          >
+            <MessageCircle className="w-4 h-4 text-pink-400" />
+            <span>Delivered on WhatsApp</span>
+          </div>
         </div>
 
         {/* floating hint */}

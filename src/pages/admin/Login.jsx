@@ -26,7 +26,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0B0B0F] p-4 font-sans text-white">
+    <div className="min-h-screen flex items-center justify-center bg-transparent p-4 font-sans text-white">
       {/* Background decorations */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg h-[400px] bg-pink-500/20 blur-[120px] rounded-full pointer-events-none" />
       
@@ -70,7 +70,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-4 py-3 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all hover:shadow-[0_0_40px_rgba(236,72,153,0.3)] disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+            className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-4 py-3 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all hover:shadow-[0_0_40px_rgba(236,72,153,0.3)] hover:-translate-y-0.5 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-4"
           >
             {loading ? 'Authenticating...' : 'Sign In'}
           </button>

@@ -17,7 +17,7 @@ export default function TemplateDetailModal({ template, onClose }) {
       <div className="relative w-full max-w-4xl bg-[#12121A]/95 border border-white/10 rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/40 text-white/70 hover:text-white hover:bg-black/60 transition-colors"
+          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/40 text-white/70 hover:text-white hover:bg-black/60 transition-colors active:scale-95 cursor-pointer"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -60,7 +60,7 @@ export default function TemplateDetailModal({ template, onClose }) {
 
             <button 
               onClick={() => navigate(`/template/${template.id}`)}
-              className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-4 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all hover:shadow-[0_0_40px_rgba(236,72,153,0.3)] hover:-translate-y-0.5"
+              className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-4 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all hover:shadow-[0_0_40px_rgba(236,72,153,0.3)] hover:-translate-y-0.5 active:scale-95 cursor-pointer"
             >
               Buy It Now
             </button>

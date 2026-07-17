@@ -1,4 +1,5 @@
 import useScrollReveal from "../hooks/useScrollReveal";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import { useState, useEffect } from "react";
 import { collection, getDocs } from "firebase/firestore";
@@ -6,6 +7,14 @@ import { db } from "../firebase";
 import TemplateDetailModal from "./TemplateDetailModal";
 
 function TemplateCard({ template, visible, index, onClick }) {
+  const navigate = useNavigate();
+  const price = Number(template.price);
+  const discount = Number(template.discount);
+  const hasDiscount = Number.isFinite(discount) && discount > 0;
+  const discountedPrice = hasDiscount
+    ? Math.round(price - (price * discount) / 100)
+    : price;
+
   return (
     <article
       className={`reveal cursor-pointer ${visible ? "active" : ""}`}
@@ -29,6 +38,11 @@ function TemplateCard({ template, visible, index, onClick }) {
               {template.accent}
             </div>
           )}
+          {hasDiscount && (
+            <div className="absolute right-[-42px] top-5 w-36 rotate-45 bg-gradient-to-r from-pink-500 to-purple-600 py-1.5 text-center text-xs font-bold tracking-[0.18em] text-white shadow-[0_12px_30px_rgba(236,72,153,0.3)]">
+              -{template.discount}%
+            </div>
+          )}
         </div>
 
         <div className="relative">
@@ -50,20 +64,32 @@ function TemplateCard({ template, visible, index, onClick }) {
                 Price
               </p>
               <div className="flex items-center gap-2 mt-1">
-                <p className="text-sm font-medium text-white/80">
-                  {template.price}
-                </p>
-                {template.discount && (
-                  <span className="text-[10px] bg-pink-500/20 text-pink-400 px-1.5 py-0.5 rounded">
-                    {template.discount}% OFF
-                  </span>
+                {hasDiscount ? (
+                  <>
+                    <p className="text-sm font-medium text-white">
+                      {discountedPrice}
+                    </p>
+                    <p className="text-sm text-gray-500 line-through">
+                      {template.price}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm font-medium text-white/80">
+                    {template.price}
+                  </p>
                 )}
               </div>
             </div>
             <div className="h-px flex-1 bg-gradient-to-r from-white/0 via-white/10 to-white/0" />
           </div>
 
-          <button className="mt-6 w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-4 py-3 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all duration-300 group-hover:shadow-[0_0_34px_rgba(236,72,153,0.3)]">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/template/${template.id}`);
+            }}
+            className="mt-6 w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-4 py-3 text-sm font-medium text-white shadow-[0_0_30px_rgba(236,72,153,0.18)] transition-all duration-300 group-hover:shadow-[0_0_34px_rgba(236,72,153,0.3)] active:scale-95 cursor-pointer hover:scale-[1.02]"
+          >
             Preview Story
           </button>
         </div>
@@ -74,6 +100,8 @@ function TemplateCard({ template, visible, index, onClick }) {
 
 export default function TemplatesSection() {
   const { ref, isVisible } = useScrollReveal();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -82,8 +110,21 @@ export default function TemplatesSection() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedPriceRange, setSelectedPriceRange] = useState('All');
 
-  const categories = ['All', 'Memories', 'Proposal', 'Valentine', 'Birthday'];
+  const categories = ['All', 'Memories', 'Proposal', 'Valentine', 'Birthday', 'Anniversary', 'Apology'];
   const priceRanges = ['All', 'Under $10', '$10 - $20', 'Over $20'];
+
+  useEffect(() => {
+    const category = location.state?.scrollToCategory;
+    if (category && categories.includes(category)) {
+      setSelectedCategory(category);
+      // Scroll to templates section smoothly
+      setTimeout(() => {
+        document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+      // Clear state so back-button doesn't re-trigger the filter
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const fetchTemplates = async () => {
@@ -127,7 +168,7 @@ export default function TemplatesSection() {
     <section
       id="templates"
       ref={ref}
-      className={`reveal relative overflow-hidden bg-[#0B0B0F] py-24 text-white sm:py-28 ${
+      className={`reveal relative overflow-hidden bg-transparent py-24 text-white sm:py-28 ${
         isVisible ? "active" : ""
       }`}
     >
@@ -155,10 +196,10 @@ export default function TemplatesSection() {
           </p>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-10">
+        <div className="flex flex-col items-center gap-10 lg:flex-row lg:items-start">
           {/* Sidebar Filters */}
-          <aside className={`reveal lg:w-64 shrink-0 ${isVisible ? "active" : ""}`} style={{ transitionDelay: "200ms" }}>
-            <div className="sticky top-24 space-y-8 p-6 rounded-3xl bg-[#12121A]/80 border border-white/10 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <aside className={`reveal w-full max-w-md shrink-0 self-center lg:w-72 lg:max-w-none lg:self-start ${isVisible ? "active" : ""}`} style={{ transitionDelay: "200ms" }}>
+            <div className="sticky top-24 mx-auto space-y-8 rounded-3xl border border-white/10 bg-[#12121A]/80 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl lg:mx-0">
               <div>
                 <h3 className="text-xs uppercase tracking-[0.2em] text-white/50 mb-4 font-semibold">Category</h3>
                 <div className="space-y-2">
