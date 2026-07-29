@@ -18,7 +18,7 @@ export default function AdminDashboard() {
   // Form State
   const defaultForm = {
     title: '', description: '', price: '', discount: '', category: 'Memories',
-    thumbnail: '', videoLink: '', gradient: 'from-pink-500/30 via-rose-400/20 to-purple-500/30', accent: 'New'
+    thumbnail: '', videoLink: '', liveDemoUrl: '', gradient: 'from-pink-500/30 via-rose-400/20 to-purple-500/30', accent: 'New'
   };
   const [formData, setFormData] = useState(defaultForm);
   const [editingId, setEditingId] = useState(null);
@@ -76,6 +76,7 @@ export default function AdminDashboard() {
       category: template.category || 'Memories',
       thumbnail: template.thumbnail || '',
       videoLink: template.videoLink || '',
+      liveDemoUrl: template.liveDemoUrl || '',
       gradient: template.gradient || 'from-pink-500/30 via-rose-400/20 to-purple-500/30',
       accent: template.accent || 'New'
     });
@@ -366,6 +367,12 @@ export default function AdminDashboard() {
             <div>
               <label className="block text-xs uppercase tracking-widest text-white/40 mb-1.5 font-medium">Video Link (Optional)</label>
               <input name="videoLink" value={formData.videoLink} onChange={handleInputChange} className="w-full bg-[#1A1A24] border border-white/5 hover:border-white/10 rounded-xl px-4 py-3 text-sm focus:border-pink-500/50 focus:bg-black/20 focus:outline-none transition-all" placeholder="https://youtube.com/..." />
+            </div>
+
+            <div>
+              <label className="block text-xs uppercase tracking-widest text-white/40 mb-1.5 font-medium">Live Demo URL (Optional)</label>
+              <input name="liveDemoUrl" value={formData.liveDemoUrl} onChange={handleInputChange} className="w-full bg-[#1A1A24] border border-white/5 hover:border-white/10 rounded-xl px-4 py-3 text-sm focus:border-pink-500/50 focus:bg-black/20 focus:outline-none transition-all" placeholder="https://your-demo.vercel.app" />
+              <p className="text-[10px] text-white/30 mt-1.5">If set, a &ldquo;View Live Demo&rdquo; button will appear on the template page.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

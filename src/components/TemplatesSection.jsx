@@ -1,19 +1,22 @@
 import useScrollReveal from "../hooks/useScrollReveal";
+import useCurrencyPricing from "../hooks/useCurrencyPricing";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { useState, useEffect } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import TemplateDetailModal from "./TemplateDetailModal";
+import { getDiscountedUsdAmount, parseUsdAmount } from "../utils/currency";
 
-function TemplateCard({ template, visible, index, onClick }) {
+function TemplateCard({ template, visible, index, onClick, formatUsdPrice }) {
   const navigate = useNavigate();
-  const price = Number(template.price);
   const discount = Number(template.discount);
   const hasDiscount = Number.isFinite(discount) && discount > 0;
-  const discountedPrice = hasDiscount
-    ? Math.round(price - (price * discount) / 100)
-    : price;
+  const originalPrice = parseUsdAmount(template.price);
+  const discountedPrice = getDiscountedUsdAmount(
+    template.price,
+    template.discount
+  );
 
   return (
     <article
@@ -67,15 +70,15 @@ function TemplateCard({ template, visible, index, onClick }) {
                 {hasDiscount ? (
                   <>
                     <p className="text-sm font-medium text-white">
-                      {discountedPrice}
+                      {formatUsdPrice(discountedPrice)}
                     </p>
                     <p className="text-sm text-gray-500 line-through">
-                      {template.price}
+                      {formatUsdPrice(originalPrice)}
                     </p>
                   </>
                 ) : (
                   <p className="text-sm font-medium text-white/80">
-                    {template.price}
+                    {formatUsdPrice(originalPrice)}
                   </p>
                 )}
               </div>
@@ -100,6 +103,7 @@ function TemplateCard({ template, visible, index, onClick }) {
 
 export default function TemplatesSection() {
   const { ref, isVisible } = useScrollReveal();
+  const { formatUsdPrice } = useCurrencyPricing();
   const navigate = useNavigate();
   const location = useLocation();
   const [templates, setTemplates] = useState([]);
@@ -112,6 +116,15 @@ export default function TemplatesSection() {
 
   const categories = ['All', 'Memories', 'Proposal', 'Valentine', 'Birthday', 'Anniversary', 'Apology'];
   const priceRanges = ['All', 'Under $10', '$10 - $20', 'Over $20'];
+
+  const getPriceRangeLabel = (range) => {
+    if (range === 'Under $10') return `Under ${formatUsdPrice(10)}`;
+    if (range === '$10 - $20') {
+      return `${formatUsdPrice(10)} - ${formatUsdPrice(20)}`;
+    }
+    if (range === 'Over $20') return `Over ${formatUsdPrice(20)}`;
+    return range;
+  };
 
   useEffect(() => {
     const category = location.state?.scrollToCategory;
@@ -225,7 +238,7 @@ export default function TemplatesSection() {
                       <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${selectedPriceRange === range ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
                         {selectedPriceRange === range && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                       </div>
-                      <span className={`text-sm transition-colors ${selectedPriceRange === range ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{range}</span>
+                      <span className={`text-sm transition-colors ${selectedPriceRange === range ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{getPriceRangeLabel(range)}</span>
                       <input type="radio" name="priceRange" value={range} checked={selectedPriceRange === range} onChange={(e) => setSelectedPriceRange(e.target.value)} className="hidden" />
                     </label>
                   ))}
@@ -259,6 +272,7 @@ export default function TemplatesSection() {
                     visible={isVisible}
                     index={index}
                     onClick={() => setSelectedTemplate(template)}
+                    formatUsdPrice={formatUsdPrice}
                   />
                 ))}
               </div>
@@ -269,7 +283,8 @@ export default function TemplatesSection() {
 
       <TemplateDetailModal 
         template={selectedTemplate} 
-        onClose={() => setSelectedTemplate(null)} 
+        onClose={() => setSelectedTemplate(null)}
+        formatUsdPrice={formatUsdPrice}
       />
     </section>
   );

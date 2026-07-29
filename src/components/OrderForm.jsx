@@ -7,7 +7,7 @@ const inputClass =
 const labelClass = 'block text-[11px] font-medium uppercase tracking-[0.24em] text-white/42 mb-3';
 const errorClass = 'mt-1.5 text-xs text-red-400';
 
-export default function OrderForm({ templateName }) {
+export default function OrderForm({ templateName, displayedPrice }) {
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -59,6 +59,10 @@ export default function OrderForm({ templateName }) {
       `Email: ${form.email}`,
       `Country: ${form.country}`,
     ];
+
+    if (displayedPrice) {
+      lines.push(`Price Shown: ${displayedPrice}`);
+    }
 
     if (isCustom) {
       lines.push(

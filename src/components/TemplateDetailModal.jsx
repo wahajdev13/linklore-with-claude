@@ -1,9 +1,14 @@
 import { useNavigate } from 'react-router-dom';
+import { getDiscountedUsdAmount } from '../utils/currency';
 
-export default function TemplateDetailModal({ template, onClose }) {
+export default function TemplateDetailModal({ template, onClose, formatUsdPrice }) {
   const navigate = useNavigate();
 
   if (!template) return null;
+
+  const discount = Number(template.discount);
+  const hasDiscount = Number.isFinite(discount) && discount > 0;
+  const displayedPrice = getDiscountedUsdAmount(template.price, template.discount);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 text-white font-sans">
@@ -48,8 +53,10 @@ export default function TemplateDetailModal({ template, onClose }) {
               <div className="bg-white/5 rounded-2xl p-4 border border-white/5 mb-8">
                 <p className="text-xs uppercase tracking-widest text-white/40 mb-1">Pricing</p>
                 <div className="flex items-end gap-3">
-                  <span className="text-3xl font-semibold">{template.price}</span>
-                  {template.discount && (
+                  <span className="text-3xl font-semibold">
+                    {formatUsdPrice ? formatUsdPrice(displayedPrice) : template.price}
+                  </span>
+                  {hasDiscount && (
                     <span className="text-sm font-medium text-pink-400 bg-pink-400/10 px-2 py-0.5 rounded mb-1">
                       {template.discount}% OFF
                     </span>

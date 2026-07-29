@@ -6,10 +6,11 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import ProtectedRoute from './pages/admin/ProtectedRoute';
 import TemplatePage from './pages/TemplatePage';
 import AboutPage from './pages/AboutPage';
+import { CurrencyPricingProvider } from './hooks/useCurrencyPricing';
 
 export default function App() {
   return (
-    <>
+    <CurrencyPricingProvider>
       <ParticleBackground />
       <Routes>
       <Route path="/" element={<Home />} />
@@ -22,6 +23,6 @@ export default function App() {
       <Route path="/template/:id" element={<TemplatePage />} />
       <Route path="/about" element={<AboutPage />} />
       </Routes>
-    </>
+    </CurrencyPricingProvider>
   );
 }
