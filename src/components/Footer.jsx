@@ -96,12 +96,12 @@ export default function Footer() {
                 <InstagramIcon size={16} />
                 <span>@wahajdev13</span>
               </a>
-              <a 
-                href="#policy" 
+              <Link
+                to="/#faq"
                 className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit mt-2 cursor-pointer"
               >
                 Refund Policy
-              </a>
+              </Link>
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const WHATSAPP_NUMBER = 'REPLACE_WITH_YOUR_NUMBER'; // e.g. '923001234567'
+const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
 
 const inputClass =
   'w-full rounded-xl border border-white/10 bg-black/35 px-4 py-3.5 text-white shadow-[0_8px_30px_rgba(0,0,0,0.22)] placeholder:text-white/28 transition-all duration-300 focus:outline-none focus:border-pink-400/50 focus:bg-black/45 focus:ring-4 focus:ring-pink-500/15';

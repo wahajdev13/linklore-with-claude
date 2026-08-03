@@ -3,6 +3,7 @@ import Hero from '../components/Hero';
 import TemplatesSection from '../components/TemplatesSection';
 import HowItWorks from '../components/HowItWorks';
 import Testimonials from '../components/Testimonials';
+import StatsBand from '../components/StatsBand';
 import FAQ from '../components/FAQ';
 import Footer from '../components/Footer';
 
@@ -14,6 +15,7 @@ export default function Home() {
       <TemplatesSection/>
       <HowItWorks/>
       <Testimonials/>
+      <StatsBand/>
       <FAQ/>
       <Footer/>
     </div>

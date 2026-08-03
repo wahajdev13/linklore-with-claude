@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
 import { Link } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 import useCurrencyPricing from "../hooks/useCurrencyPricing";
 
 export default function Navbar() {
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const currencyMenuRef = useRef(null);
   const { ref, isVisible } = useScrollReveal({
     threshold: 0,
@@ -39,6 +41,7 @@ export default function Navbar() {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
         setIsCurrencyMenuOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
 
@@ -150,7 +153,8 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
             <Link to="/#home" className="hover:text-white transition-colors duration-300">Home</Link>
             <Link to="/#templates" className="hover:text-white transition-colors duration-300">Templates</Link>
-            <Link to="/#pricing" className="hover:text-white transition-colors duration-300">Pricing</Link>
+            <Link to="/#how-it-works" className="hover:text-white transition-colors duration-300">How It Works</Link>
+            <Link to="/#faq" className="hover:text-white transition-colors duration-300">FAQ</Link>
             <Link to="/about" className="hover:text-white transition-colors duration-300">About</Link>
           </div>
 
@@ -262,6 +266,46 @@ export default function Navbar() {
               </div>
             </div>
 
+            {/* Mobile menu toggle */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={isMobileMenuOpen}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#232335] bg-[#12121A]/80 text-white/80 backdrop-blur-xl transition-all duration-300 hover:border-pink-400/25 hover:text-white active:scale-95 md:hidden"
+            >
+              {isMobileMenuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+
+          </div>
+        </div>
+
+        {/* Mobile menu panel */}
+        <div
+          className={`overflow-hidden border-t border-[#232335] bg-[#0B0B0F]/95 backdrop-blur-xl transition-all duration-300 md:hidden ${
+            isMobileMenuOpen ? "max-h-96" : "max-h-0"
+          }`}
+        >
+          <div className="flex flex-col px-6 py-4 space-y-1">
+            <Link to="/#home" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+              Home
+            </Link>
+            <Link to="/#templates" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+              Templates
+            </Link>
+            <Link to="/#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+              How It Works
+            </Link>
+            <Link to="/#faq" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+              FAQ
+            </Link>
+            <Link to="/about" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+              About
+            </Link>
           </div>
         </div>
       </nav>

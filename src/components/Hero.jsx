@@ -41,14 +41,19 @@ export default function Hero() {
 
         {/* buttons */}
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-
-          <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 shadow-[0_0_40px_rgba(236,72,153,0.35)] hover:scale-105 active:scale-95 cursor-pointer transition-all">
+          <a
+            href="#templates"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 shadow-[0_0_40px_rgba(236,72,153,0.35)] hover:scale-105 active:scale-95 cursor-pointer transition-all"
+          >
             Start Your Story
-          </button>
+          </a>
 
-          <button className="px-6 py-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:scale-105 active:scale-95 cursor-pointer transition-all">
+          <a
+            href="#templates"
+            className="px-6 py-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:scale-105 active:scale-95 cursor-pointer transition-all"
+          >
             Explore Templates
-          </button>
+          </a>
 
         </div>
 
