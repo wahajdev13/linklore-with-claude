@@ -7,7 +7,7 @@ export default function AdminDashboard() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  
+
   // UI States
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -157,16 +157,16 @@ export default function AdminDashboard() {
               <span className="px-4 py-1.5 rounded-md bg-white/10 text-sm font-medium">Templates</span>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-4">
-            <button 
+            <button
               onClick={openNewPanel}
               className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-black font-medium text-sm transition-all hover:bg-gray-200 active:scale-95"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
               New Template
             </button>
-            <button 
+            <button
               onClick={handleLogout}
               className="p-2 md:px-4 md:py-2 rounded-xl text-white/50 hover:text-white hover:bg-white/5 transition-all active:scale-95 text-sm font-medium"
             >
@@ -181,7 +181,7 @@ export default function AdminDashboard() {
       <main className="max-w-7xl mx-auto px-6 md:px-12 py-12">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-xl font-medium">Your Gallery <span className="text-white/40 ml-2">({templates.length})</span></h2>
-          <button 
+          <button
             onClick={openNewPanel}
             className="md:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-black font-medium text-sm transition-all active:scale-95"
           >
@@ -208,8 +208,8 @@ export default function AdminDashboard() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {templates.map((template) => (
-              <div 
-                key={template.id} 
+              <div
+                key={template.id}
                 onClick={() => handleEdit(template)}
                 className="group relative bg-[#12121A] rounded-2xl border border-white/5 hover:border-white/15 transition-all duration-300 overflow-visible flex flex-col h-full cursor-pointer"
               >
@@ -225,19 +225,19 @@ export default function AdminDashboard() {
                       {template.accent}
                     </div>
                   )}
-                  
+
                   {/* Action Menu (...) */}
                   <div className="absolute top-3 right-3">
-                    <button 
+                    <button
                       onClick={(e) => toggleDropdown(template.id, e)}
                       className="p-1.5 rounded-lg bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-black/60 transition-colors"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
                     </button>
-                    
+
                     {activeDropdownId === template.id && (
                       <div className="absolute right-0 mt-2 w-36 bg-[#1A1A24] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 z-20">
-                        <button 
+                        <button
                           onClick={(e) => { e.stopPropagation(); handleEdit(template); }}
                           className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left text-white/80 hover:text-white hover:bg-white/5 transition-colors"
                         >
@@ -245,7 +245,7 @@ export default function AdminDashboard() {
                           Edit
                         </button>
                         <div className="h-px w-full bg-white/5" />
-                        <button 
+                        <button
                           onClick={(e) => { e.stopPropagation(); handleDeleteClick(template.id); }}
                           className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
                         >
@@ -283,14 +283,14 @@ export default function AdminDashboard() {
       {/* Slide-over Form Panel */}
       {/* Backdrop */}
       {isPanelOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300"
           onClick={closePanel}
         />
       )}
-      
+
       {/* Panel */}
-      <div 
+      <div
         className={`fixed inset-y-0 right-0 w-full max-w-md bg-[#12121A] border-l border-white/10 shadow-2xl z-50 transform transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col ${isPanelOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="flex items-center justify-between p-6 border-b border-white/5 shrink-0">
@@ -312,7 +312,7 @@ export default function AdminDashboard() {
               <label className="block text-xs uppercase tracking-widest text-white/40 mb-1.5 font-medium">Title</label>
               <input required name="title" value={formData.title} onChange={handleInputChange} className="w-full bg-[#1A1A24] border border-white/5 hover:border-white/10 rounded-xl px-4 py-3 text-sm focus:border-pink-500/50 focus:bg-black/20 focus:outline-none transition-all" placeholder="E.g. Vintage Proposal" />
             </div>
-            
+
             <div>
               <label className="block text-xs uppercase tracking-widest text-white/40 mb-1.5 font-medium">Description</label>
               <textarea required name="description" value={formData.description} onChange={handleInputChange} rows="3" className="w-full bg-[#1A1A24] border border-white/5 hover:border-white/10 rounded-xl px-4 py-3 text-sm focus:border-pink-500/50 focus:bg-black/20 focus:outline-none transition-all resize-none" placeholder="Describe the template..." />
@@ -342,14 +342,14 @@ export default function AdminDashboard() {
                 <span>{formData.category}</span>
                 <svg className={`w-4 h-4 transition-transform duration-200 text-white/50 ${isCategoryDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
-              
+
               {isCategoryDropdownOpen && (
                 <div className="absolute z-10 w-full mt-2 bg-[#232331] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                  {['Memories', 'Proposal', 'Valentine', 'Birthday'].map((cat) => (
+                  {['Memories', 'Proposal', 'Valentine', 'Birthday', 'Anniversary', 'Apology'].map((cat) => (
                     <button
                       key={cat}
                       type="button"
-                      onClick={() => { setFormData({...formData, category: cat}); setIsCategoryDropdownOpen(false); }}
+                      onClick={() => { setFormData({ ...formData, category: cat }); setIsCategoryDropdownOpen(false); }}
                       className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-pink-500/20 hover:text-pink-300 ${formData.category === cat ? 'bg-white/5 text-pink-400 font-medium' : 'text-white/70'}`}
                     >
                       {cat}
@@ -389,8 +389,8 @@ export default function AdminDashboard() {
         </div>
 
         <div className="p-6 border-t border-white/5 shrink-0 bg-[#0B0B0F]/50 backdrop-blur-md">
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             form="templateForm"
             className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 px-4 py-3.5 text-sm font-medium text-white shadow-[0_0_20px_rgba(236,72,153,0.2)] transition-all active:scale-95 hover:shadow-[0_0_30px_rgba(236,72,153,0.4)]"
           >
@@ -410,14 +410,14 @@ export default function AdminDashboard() {
             <h3 className="text-xl font-bold mb-2">Delete Template</h3>
             <p className="text-white/50 text-sm mb-8 leading-relaxed">Are you sure you want to permanently delete this template? This action cannot be undone.</p>
             <div className="flex gap-3">
-              <button 
+              <button
                 onClick={() => setTemplateToDelete(null)}
                 disabled={isDeleting}
                 className="flex-1 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-sm font-medium transition-all active:scale-95"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 onClick={confirmDelete}
                 disabled={isDeleting}
                 className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 shadow-[0_0_15px_rgba(239,68,68,0.3)] text-white font-medium text-sm transition-all active:scale-95 disabled:opacity-50"
