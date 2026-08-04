@@ -68,7 +68,7 @@ export default function Footer() {
               <button onClick={() => goToCategory('Proposal')} className="text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Proposal</button>
               <button onClick={() => goToCategory('Anniversary')} className="text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Anniversary</button>
               <button onClick={() => goToCategory('Apology')} className="text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Apology</button>
-              <button onClick={() => goToCategory('Memories')} className="text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Other Occasions</button>
+              <button onClick={() => goToCategory('Memories')} className="text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Memories</button>
             </div>
           </div>
 

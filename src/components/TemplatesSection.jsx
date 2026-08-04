@@ -231,11 +231,11 @@ export default function TemplatesSection() {
                 <div className="space-y-2">
                   {categories.map(cat => (
                     <label key={cat} className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${selectedCategory === cat ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
+                      <input type="radio" name="category" value={cat} checked={selectedCategory === cat} onChange={(e) => setSelectedCategory(e.target.value)} className="peer sr-only" />
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-pink-400 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-[#12121A] ${selectedCategory === cat ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
                         {selectedCategory === cat && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                       </div>
                       <span className={`text-sm transition-colors ${selectedCategory === cat ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{cat}</span>
-                      <input type="radio" name="category" value={cat} checked={selectedCategory === cat} onChange={(e) => setSelectedCategory(e.target.value)} className="hidden" />
                     </label>
                   ))}
                 </div>
@@ -248,11 +248,11 @@ export default function TemplatesSection() {
                 <div className="space-y-2">
                   {priceRanges.map(range => (
                     <label key={range} className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${selectedPriceRange === range ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
+                      <input type="radio" name="priceRange" value={range} checked={selectedPriceRange === range} onChange={(e) => setSelectedPriceRange(e.target.value)} className="peer sr-only" />
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-pink-400 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-[#12121A] ${selectedPriceRange === range ? 'bg-pink-500 border-pink-500' : 'border-white/20 group-hover:border-white/40'}`}>
                         {selectedPriceRange === range && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                       </div>
                       <span className={`text-sm transition-colors ${selectedPriceRange === range ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{getPriceRangeLabel(range)}</span>
-                      <input type="radio" name="priceRange" value={range} checked={selectedPriceRange === range} onChange={(e) => setSelectedPriceRange(e.target.value)} className="hidden" />
                     </label>
                   ))}
                 </div>

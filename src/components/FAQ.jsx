@@ -76,7 +76,7 @@ export default function FAQ() {
               >
                 <button
                   onClick={() => toggleFAQ(index)}
-                  className="w-full flex items-center justify-between p-6 text-left focus:outline-none cursor-pointer active:scale-[0.99] transition-transform"
+                  className="w-full flex items-center justify-between p-6 text-left focus:outline-none cursor-pointer active:scale-[0.99] transition-transform focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-inset rounded-2xl"
                 >
                   <span className={`font-semibold text-lg transition-colors ${isOpen ? "text-pink-400" : "text-white hover:text-white/80"}`}>
                     {faq.question}
