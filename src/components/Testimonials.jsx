@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Star } from "lucide-react";
 import useScrollReveal from "../hooks/useScrollReveal";
 
 // PLACEHOLDER DATA - replace with real customer testimonials
@@ -109,82 +111,205 @@ const testimonials = [
   },
 ];
 
+// Avatar gradients stay inside the pink/purple brand family so the rows read as
+// one system while still giving each occasion its own identity.
+const OCCASION_GRADIENT = {
+  Proposal: "from-rose-500 to-pink-600",
+  Anniversary: "from-fuchsia-500 to-purple-600",
+  Birthday: "from-pink-500 to-fuchsia-600",
+  Apology: "from-violet-500 to-purple-600",
+  Memories: "from-purple-500 to-indigo-600",
+};
+
+function getInitials(name) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function Stars({ rating }) {
+  const filled = Math.round(rating);
+
+  return (
+    <div className="flex items-center gap-0.5" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <Star
+          key={index}
+          strokeWidth={0}
+          className={`h-3.5 w-3.5 ${
+            index < filled ? "fill-pink-400" : "fill-white/12"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function TestimonialCard({ testimonial, isClone }) {
+  const gradient =
+    OCCASION_GRADIENT[testimonial.occasion] ?? "from-pink-500 to-purple-600";
+
+  return (
+    <article
+      aria-hidden={isClone ? "true" : undefined}
+      className="group relative flex w-[300px] flex-shrink-0 flex-col overflow-hidden rounded-[26px] border border-[#232335] bg-[#12121A]/80 p-7 shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-pink-400/40 hover:shadow-[0_20px_60px_rgba(236,72,153,0.16)] sm:w-[340px]"
+    >
+      {/* top sheen, matches the template and stat cards */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"
+      />
+
+      {/* oversized quote glyph as texture, not decoration you have to read */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-2 right-5 select-none font-serif text-[104px] leading-none text-white/[0.05] transition-colors duration-300 group-hover:text-pink-400/10"
+      >
+        &rdquo;
+      </span>
+
+      <div className="relative mb-5 flex items-center gap-2">
+        <Stars rating={testimonial.rating} />
+        <span className="text-xs font-semibold text-white/40">
+          {testimonial.rating.toFixed(1)}
+        </span>
+        <span className="sr-only">out of 5 stars</span>
+      </div>
+
+      <blockquote className="relative flex-1 text-[0.9375rem] leading-7 text-white/85">
+        {testimonial.quote}
+      </blockquote>
+
+      <footer className="relative mt-6 flex items-center gap-3 border-t border-white/10 pt-5">
+        <div
+          aria-hidden="true"
+          className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(0,0,0,0.35)]`}
+        >
+          {getInitials(testimonial.name)}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-white">
+            {testimonial.name}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.18em] text-pink-300/70">
+            {testimonial.occasion}
+          </p>
+        </div>
+      </footer>
+    </article>
+  );
+}
+
+function MarqueeRow({ items, reverse = false }) {
+  // Duplicated so the track can loop seamlessly; the clones are hidden from
+  // screen readers to avoid reading every quote twice.
+  const loop = [...items, ...items];
+
+  return (
+    <div className="testimonials-marquee">
+      <div
+        className={`testimonials-track flex w-max gap-5 ${
+          reverse ? "testimonials-track--reverse" : ""
+        }`}
+      >
+        {loop.map((testimonial, index) => (
+          <TestimonialCard
+            key={`${testimonial.name}-${testimonial.occasion}-${index}`}
+            testimonial={testimonial}
+            isClone={index >= items.length}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Testimonials() {
   const { ref, isVisible } = useScrollReveal();
-  const marqueeItems = [...testimonials, ...testimonials];
+  const [isPaused, setIsPaused] = useState(false);
+  const midpoint = Math.ceil(testimonials.length / 2);
+  const topRow = testimonials.slice(0, midpoint);
+  const bottomRow = testimonials.slice(midpoint);
 
   return (
     <section
       id="testimonials"
       className="relative overflow-hidden bg-transparent py-24 text-white sm:py-32"
     >
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-500/10 blur-[150px]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:26px_26px] opacity-20" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-500/10 blur-[150px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:26px_26px] opacity-20"
+      />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-6">
+      <div className="relative z-10">
         <div
           ref={ref}
-          className={`reveal mx-auto mb-14 max-w-3xl text-center ${isVisible ? "active" : ""}`}
+          className={`reveal mx-auto mb-14 max-w-3xl px-6 text-center ${
+            isVisible ? "active" : ""
+          }`}
         >
-          <h2 className="bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent md:text-5xl">
+          <p className="text-sm uppercase tracking-[0.28em] text-pink-400">
+            Testimonials
+          </p>
+          <h2 className="mt-4 bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent md:text-5xl">
             What Our Customers Say
           </h2>
           <p className="mt-5 text-base leading-relaxed text-white/60 md:text-lg">
-            We turn ordinary moments into unforgettable digital gifts. Here's how our 
+            We turn ordinary moments into unforgettable digital gifts. Here's how our
             handcrafted stories have touched hearts across every occasion.
           </p>
         </div>
 
+        {/* Full-bleed rows: the marquee reads as endless instead of boxed in */}
         <div
-          className={`reveal testimonials-marquee ${isVisible ? "active" : ""}`}
-          style={{
-            WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
-            maskImage:
-              "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
-          }}
+          className={`reveal testimonials-rows flex flex-col gap-5 ${
+            isVisible ? "active" : ""
+          }`}
+          data-paused={isPaused}
+          style={{ transitionDelay: "120ms" }}
         >
-          <div className="testimonials-track flex w-max gap-6">
-            {marqueeItems.map((testimonial, index) => (
-              <article
-                key={`${testimonial.name}-${testimonial.occasion}-${index}`}
-                className="flex w-[290px] flex-shrink-0 flex-col rounded-[28px] border border-[#232335] bg-[#12121A]/80 p-7 backdrop-blur-xl shadow-[0_18px_60px_rgba(0,0,0,0.28)] transition-all duration-300 hover:scale-[1.02] hover:border-pink-500/40 hover:shadow-[0_0_30px_rgba(236,72,153,0.15)] hover:ring-1 hover:ring-pink-500/20"
-              >
-                <div className="mb-5 flex items-center justify-between gap-4">
-                  <span className="rounded-full border border-pink-400/20 bg-pink-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-pink-300">
-                    {testimonial.occasion}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-pink-400">
-                    <span className="text-sm font-bold">{testimonial.rating.toFixed(1)}</span>
-                    <span className="text-xs">★</span>
-                  </div>
-                </div>
+          <MarqueeRow items={topRow} />
+          <MarqueeRow items={bottomRow} reverse />
+        </div>
 
-                <p className="flex-1 text-sm leading-7 text-white">
-                  "{testimonial.quote}"
-                </p>
-
-                <div className="mt-6 border-t border-white/8 pt-5">
-                  <p className="bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-base font-semibold text-transparent">
-                    {testimonial.name}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+        <div className="mt-10 flex justify-center px-6">
+          <button
+            type="button"
+            onClick={() => setIsPaused((paused) => !paused)}
+            aria-pressed={isPaused}
+            className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-white/60 backdrop-blur-md transition-colors hover:border-white/20 hover:text-white/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]"
+          >
+            {isPaused ? "Resume scrolling" : "Pause scrolling"}
+          </button>
         </div>
       </div>
 
       <style>{`
         .testimonials-marquee {
           overflow: hidden;
+          -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+          mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
         }
 
         .testimonials-track {
-          animation: testimonials-marquee 55s linear infinite;
+          animation: testimonials-marquee 62s linear infinite;
         }
 
-        .testimonials-marquee:hover .testimonials-track {
+        .testimonials-track--reverse {
+          animation-duration: 76s;
+          animation-direction: reverse;
+        }
+
+        .testimonials-marquee:hover .testimonials-track,
+        .testimonials-marquee:focus-within .testimonials-track,
+        .testimonials-rows[data-paused="true"] .testimonials-track {
           animation-play-state: paused;
         }
 
@@ -193,7 +318,22 @@ export default function Testimonials() {
             transform: translateX(0);
           }
           to {
-            transform: translateX(calc(-50% - 0.75rem));
+            transform: translateX(calc(-50% - 0.625rem));
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .testimonials-marquee {
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+          }
+
+          .testimonials-track {
+            animation: none;
+          }
+
+          .testimonials-track > * {
+            scroll-snap-align: center;
           }
         }
       `}</style>
