@@ -108,6 +108,8 @@ export default function TemplatesSection() {
   const location = useLocation();
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   
   // Filter States
@@ -139,6 +141,12 @@ export default function TemplatesSection() {
     }
   }, [location.state]);
 
+  const retryFetchTemplates = () => {
+    setLoading(true);
+    setLoadError(null);
+    setReloadKey((key) => key + 1);
+  };
+
   useEffect(() => {
     const fetchTemplates = async () => {
       try {
@@ -150,12 +158,17 @@ export default function TemplatesSection() {
         setTemplates(fetchedTemplates);
       } catch (error) {
         console.error("Error fetching templates: ", error);
+        setLoadError(
+          error?.code === "permission-denied"
+            ? "We couldn't load the gallery right now. Please try again in a moment."
+            : "Something went wrong loading the templates. Check your connection and try again."
+        );
       } finally {
         setLoading(false);
       }
     };
     fetchTemplates();
-  }, []);
+  }, [reloadKey]);
 
   const getNumericPrice = (priceStr) => {
     if (!priceStr) return 0;
@@ -252,6 +265,17 @@ export default function TemplatesSection() {
             {loading ? (
               <div className="flex justify-center items-center h-64">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-pink-500 border-t-transparent" />
+              </div>
+            ) : loadError ? (
+              <div className="flex flex-col items-center justify-center h-64 text-center border border-dashed border-pink-400/30 rounded-3xl bg-pink-500/5 px-6">
+                <p className="text-white/80 mb-1">{loadError}</p>
+                <p className="text-xs text-white/40 mb-4">Nothing is wrong with your order — the gallery just didn't load.</p>
+                <button
+                  onClick={retryFetchTemplates}
+                  className="rounded-full border border-pink-400/40 px-5 py-2 text-sm text-pink-300 transition-colors hover:border-pink-300 hover:text-pink-200"
+                >
+                  Try again
+                </button>
               </div>
             ) : filteredTemplates.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-center border border-dashed border-white/10 rounded-3xl bg-white/5">
