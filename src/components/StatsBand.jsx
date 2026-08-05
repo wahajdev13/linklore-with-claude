@@ -26,7 +26,7 @@ const STATS = [
   },
   {
     icon: Sparkles,
-    value: 12,
+    value: 2,
     suffix: "+",
     label: "Emotional Designs",
     sub: "Birthdays, anniversaries, memories & more",

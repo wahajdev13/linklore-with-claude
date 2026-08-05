@@ -1,4 +1,5 @@
 import useScrollReveal from "../hooks/useScrollReveal";
+import useGoToSection from "../hooks/useGoToSection";
 import { Zap, Eye, MessageCircle } from "lucide-react";
 
 const TRUST_POINTS = [
@@ -9,6 +10,7 @@ const TRUST_POINTS = [
 
 export default function Hero() {
   const { ref, isVisible } = useScrollReveal();
+  const goToSection = useGoToSection();
 
   return (
     <section
@@ -47,19 +49,19 @@ export default function Hero() {
 
         {/* buttons */}
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-          <a
-            href="#templates"
+          <button
+            onClick={() => goToSection("templates")}
             className="px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 shadow-[0_0_40px_rgba(236,72,153,0.35)] hover:shadow-[0_0_55px_rgba(236,72,153,0.5)] hover:scale-105 active:scale-95 cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]"
           >
             Start Your Story
-          </a>
+          </button>
 
-          <a
-            href="#how-it-works"
+          <button
+            onClick={() => goToSection("how-it-works")}
             className="px-6 py-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:border-white/20 hover:scale-105 active:scale-95 cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]"
           >
             How Stories Are Made
-          </a>
+          </button>
 
         </div>
 

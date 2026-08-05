@@ -7,6 +7,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import TemplateDetailModal from "./TemplateDetailModal";
 import { getDiscountedUsdAmount, parseUsdAmount } from "../utils/currency";
+import { smoothScrollTo } from "../utils/smoothScroll";
 
 function TemplateCard({ template, visible, index, onClick, formatUsdPrice }) {
   const navigate = useNavigate();
@@ -134,7 +135,7 @@ export default function TemplatesSection() {
       setSelectedCategory(category);
       // Scroll to templates section smoothly
       setTimeout(() => {
-        document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
+        smoothScrollTo('templates');
       }, 100);
       // Clear state so back-button doesn't re-trigger the filter
       navigate(location.pathname, { replace: true, state: {} });

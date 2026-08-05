@@ -20,7 +20,7 @@ const testimonials = [
   },
   {
     quote:
-      "Yaar ye cheez toh kamaal hai, birthday gift diya aur sab ne poocha kahan se liya 😂",
+      "Yaar ye cheez toh kamaal hai, girlfriend ko birthday gift diya aur woh bohot khush hui ❤️",
     name: "Zaid K.",
     occasion: "Birthday",
     rating: 4.9,
@@ -34,14 +34,7 @@ const testimonials = [
   },
   {
     quote:
-      "Itna personal tha, lagaa kisi ne dil se likha ho. Shukriya LinkLore ❤️",
-    name: "Fatima R.",
-    occasion: "Apology",
-    rating: 4.7,
-  },
-  {
-    quote:
-      "Delivered in less than a day. The preview was exactly what I wanted before paying.",
+      "Delivered in less than a day. The preview was exactly what I wanted before paying for my boyfriend's birthday.",
     name: "Neha D.",
     occasion: "Birthday",
     rating: 5.0,
@@ -55,14 +48,7 @@ const testimonials = [
   },
   {
     quote:
-      "Never thought a website could feel this emotional. Absolutely worth it.",
-    name: "Simran P.",
-    occasion: "Memories",
-    rating: 4.8,
-  },
-  {
-    quote:
-      "Maine socha tha normal gift dunga par yeh dekh ke dost bhi emotional ho gaya 😭",
+      "Maine socha tha normal gift dunga par yeh dekh ke meri girlfriend bhi emotional ho gayi 😭",
     name: "Kabir V.",
     occasion: "Birthday",
     rating: 5.0,
@@ -76,24 +62,10 @@ const testimonials = [
   },
   {
     quote:
-      "Apology website banwaya tha, usne forgive kar diya turant 😂❤️ kaam aa gaya bhai",
-    name: "Hassan M.",
-    occasion: "Apology",
-    rating: 4.9,
-  },
-  {
-    quote:
       "My parents' anniversary gift sorted in under 24 hours. They still talk about it.",
     name: "Divya R.",
     occasion: "Anniversary",
     rating: 5.0,
-  },
-  {
-    quote:
-      "Lagta hi nahi tha ke itna sasta mein itna premium milega. Shocked honestly.",
-    name: "Bilal K.",
-    occasion: "Memories",
-    rating: 4.5,
   },
   {
     quote:
@@ -104,7 +76,7 @@ const testimonials = [
   },
   {
     quote:
-      "Bohot achha kaam kiya hai, next baar bhi yahan se hi lunga. Highly recommend 🙌",
+      "Partner ke birthday ke liye banwaya tha, best decision ever. Highly recommend 🙌",
     name: "Sana A.",
     occasion: "Birthday",
     rating: 4.8,
@@ -275,8 +247,8 @@ export default function Testimonials() {
           data-paused={isPaused}
           style={{ transitionDelay: "120ms" }}
         >
-          <MarqueeRow items={topRow} />
-          <MarqueeRow items={bottomRow} reverse />
+          <MarqueeRow items={topRow} reverse />
+          <MarqueeRow items={bottomRow} />
         </div>
 
         <div className="mt-10 flex justify-center px-6">
@@ -299,11 +271,11 @@ export default function Testimonials() {
         }
 
         .testimonials-track {
-          animation: testimonials-marquee 62s linear infinite;
+          animation: testimonials-marquee 40s linear infinite;
         }
 
         .testimonials-track--reverse {
-          animation-duration: 76s;
+          animation-duration: 50s;
           animation-direction: reverse;
         }
 
@@ -319,21 +291,6 @@ export default function Testimonials() {
           }
           to {
             transform: translateX(calc(-50% - 0.625rem));
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .testimonials-marquee {
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-          }
-
-          .testimonials-track {
-            animation: none;
-          }
-
-          .testimonials-track > * {
-            scroll-snap-align: center;
           }
         }
       `}</style>

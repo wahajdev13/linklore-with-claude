@@ -3,6 +3,7 @@ import useScrollReveal from "../hooks/useScrollReveal";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import useCurrencyPricing from "../hooks/useCurrencyPricing";
+import useGoToSection from "../hooks/useGoToSection";
 
 export default function Navbar() {
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
@@ -20,6 +21,7 @@ export default function Navbar() {
     isUpdatingCurrency,
     setSelectedCountry,
   } = useCurrencyPricing();
+  const goToSection = useGoToSection();
   const activeCurrencyOption = useMemo(
     () =>
       currencyOptions.find(
@@ -57,6 +59,11 @@ export default function Navbar() {
   const handleCurrencySelect = async (countryCode) => {
     await setSelectedCountry(countryCode);
     setIsCurrencyMenuOpen(false);
+  };
+
+  const handleNavClick = (sectionId) => {
+    goToSection(sectionId);
+    setIsMobileMenuOpen(false);
   };
 
   return (
@@ -151,10 +158,10 @@ export default function Navbar() {
           </Link>
 
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
-            <Link to="/#home" className="hover:text-white transition-colors duration-300">Home</Link>
-            <Link to="/#templates" className="hover:text-white transition-colors duration-300">Templates</Link>
-            <Link to="/#how-it-works" className="hover:text-white transition-colors duration-300">How It Works</Link>
-            <Link to="/#faq" className="hover:text-white transition-colors duration-300">FAQ</Link>
+            <button onClick={() => handleNavClick('home')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">Home</button>
+            <button onClick={() => handleNavClick('templates')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">Templates</button>
+            <button onClick={() => handleNavClick('how-it-works')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">How It Works</button>
+            <button onClick={() => handleNavClick('faq')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">FAQ</button>
             <Link to="/about" className="hover:text-white transition-colors duration-300">About</Link>
           </div>
 
@@ -291,18 +298,18 @@ export default function Navbar() {
           }`}
         >
           <div className="flex flex-col px-6 py-4 space-y-1">
-            <Link to="/#home" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+            <button onClick={() => handleNavClick('home')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
               Home
-            </Link>
-            <Link to="/#templates" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+            </button>
+            <button onClick={() => handleNavClick('templates')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
               Templates
-            </Link>
-            <Link to="/#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+            </button>
+            <button onClick={() => handleNavClick('how-it-works')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
               How It Works
-            </Link>
-            <Link to="/#faq" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+            </button>
+            <button onClick={() => handleNavClick('faq')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
               FAQ
-            </Link>
+            </button>
             <Link to="/about" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
               About
             </Link>

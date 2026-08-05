@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import useGoToSection from "../hooks/useGoToSection";
 
 const InstagramIcon = ({ size = 24, className = "" }) => (
   <svg
@@ -22,6 +23,7 @@ const InstagramIcon = ({ size = 24, className = "" }) => (
 
 export default function Footer() {
   const navigate = useNavigate();
+  const goToSection = useGoToSection();
 
   const goToCategory = (category) => {
     navigate('/', { state: { scrollToCategory: category } });
@@ -50,11 +52,11 @@ export default function Footer() {
               Quick Links
             </h3>
             <div className="flex flex-col gap-3">
-              <a href="#home" className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Home</a>
-              <a href="#templates" className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">Templates</a>
+              <button onClick={() => goToSection('home')} className="cursor-pointer bg-transparent border-none p-0 text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit">Home</button>
+              <button onClick={() => goToSection('templates')} className="cursor-pointer bg-transparent border-none p-0 text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit">Templates</button>
               <Link to="/about" className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">About</Link>
-              <a href="#how-it-works" className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">How It Works</a>
-              <a href="#faq" className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit cursor-pointer">FAQ</a>
+              <button onClick={() => goToSection('how-it-works')} className="cursor-pointer bg-transparent border-none p-0 text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit">How It Works</button>
+              <button onClick={() => goToSection('faq')} className="cursor-pointer bg-transparent border-none p-0 text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit">FAQ</button>
             </div>
           </div>
 
@@ -96,12 +98,12 @@ export default function Footer() {
                 <InstagramIcon size={16} />
                 <span>@wahajdev13</span>
               </a>
-              <Link
-                to="/#faq"
-                className="text-white/60 hover:text-pink-400 transition-colors text-sm w-fit mt-2 cursor-pointer"
+              <button
+                onClick={() => goToSection('faq')}
+                className="cursor-pointer bg-transparent border-none p-0 text-left text-white/60 hover:text-pink-400 transition-colors text-sm w-fit mt-2"
               >
                 Refund Policy
-              </Link>
+              </button>
             </div>
           </div>
 
