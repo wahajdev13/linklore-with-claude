@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
+import CursorGlow from './components/CursorGlow';
 import ParticleBackground from './components/ParticleBackground';
 import Home from './pages/Home';
 import Login from './pages/admin/Login';
@@ -13,6 +14,7 @@ export default function App() {
   return (
     <CurrencyPricingProvider>
       <ScrollToTop />
+      <CursorGlow />
       <ParticleBackground />
       <Routes>
       <Route path="/" element={<Home />} />

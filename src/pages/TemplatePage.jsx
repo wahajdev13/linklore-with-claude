@@ -129,7 +129,7 @@ export default function TemplatePage() {
                   href={template.liveDemoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-[#12121A]/80 border border-pink-500/30 text-pink-400 font-semibold text-sm shadow-[0_0_20px_rgba(236,72,153,0.15)] hover:bg-pink-500/10 hover:border-pink-500/50 hover:text-pink-300 hover:shadow-[0_0_30px_rgba(236,72,153,0.25)] hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer w-full justify-center backdrop-blur-xl"
+                  className="btn-sheen inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-[#12121A]/80 border border-pink-500/30 text-pink-400 font-semibold text-sm shadow-[0_0_20px_rgba(236,72,153,0.15)] hover:bg-pink-500/10 hover:border-pink-500/50 hover:text-pink-300 hover:shadow-[0_0_30px_rgba(236,72,153,0.25)] hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer w-full justify-center backdrop-blur-xl"
                 >
                   <ExternalLink className="w-4 h-4" />
                   View Live Demo

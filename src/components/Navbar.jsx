@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import useCurrencyPricing from "../hooks/useCurrencyPricing";
 import useGoToSection from "../hooks/useGoToSection";
 
+const NAV_SECTIONS = ["home", "templates", "how-it-works", "faq"];
+
 export default function Navbar() {
+  const location = useLocation();
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
   const currencyMenuRef = useRef(null);
   const { ref, isVisible } = useScrollReveal({
     threshold: 0,
@@ -55,6 +60,38 @@ export default function Navbar() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
+
+  // Solidify + shrink the navbar once the page is scrolled
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Scroll-spy: highlight the section currently in view (home page only)
+  useEffect(() => {
+    if (location.pathname !== "/") {
+      setActiveSection("");
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        });
+      },
+      { rootMargin: "-38% 0px -52% 0px", threshold: 0 }
+    );
+
+    NAV_SECTIONS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [location.pathname]);
 
   const handleCurrencySelect = async (countryCode) => {
     await setSelectedCountry(countryCode);
@@ -149,19 +186,51 @@ export default function Navbar() {
 
       <nav
         ref={ref}
-        className={`reveal fixed top-0 left-0 right-0 z-50 border-b border-[#232335] bg-[#0B0B0F]/80 backdrop-blur-lg ${isVisible ? "active" : ""
-          }`}
+        className={`reveal fixed top-0 left-0 right-0 z-50 border-b transition-all duration-500 ${
+          isScrolled
+            ? "border-[#232335] bg-[#0B0B0F]/95 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-2xl"
+            : "border-[#232335]/60 bg-[#0B0B0F]/60 backdrop-blur-md"
+        } ${isVisible ? "active" : ""}`}
       >
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link to="/" className="text-2xl font-bold tracking-tight bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] bg-clip-text text-transparent cursor-pointer">
+        <div
+          className={`max-w-7xl mx-auto px-6 flex items-center justify-between transition-all duration-500 ${
+            isScrolled ? "h-16" : "h-20"
+          }`}
+        >
+          <Link
+            to="/"
+            className="group relative text-2xl font-bold tracking-tight bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] bg-clip-text text-transparent cursor-pointer transition-all duration-300 hover:tracking-[0.02em]"
+          >
             LinkLore
+            <span className="pointer-events-none absolute -bottom-1 left-0 h-px w-full bg-gradient-to-r from-pink-500/60 to-purple-500/60 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
           </Link>
 
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
-            <button onClick={() => handleNavClick('home')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">Home</button>
-            <button onClick={() => handleNavClick('templates')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">Templates</button>
-            <button onClick={() => handleNavClick('how-it-works')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">How It Works</button>
-            <button onClick={() => handleNavClick('faq')} className="cursor-pointer bg-transparent border-none p-0 hover:text-white transition-colors duration-300">FAQ</button>
+            {NAV_SECTIONS.map((id) => {
+              const label = id === "how-it-works" ? "How It Works" : id === "home" ? "Home" : id.charAt(0).toUpperCase() + id.slice(1);
+              const isActive = activeSection === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => handleNavClick(id)}
+                  className={`relative cursor-pointer bg-transparent border-none p-0 pb-1 transition-colors duration-300 ${
+                    isActive ? "text-white" : "hover:text-white"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`absolute bottom-0 left-0 right-0 h-0.5 origin-left rounded-full bg-gradient-to-r from-pink-500 to-purple-500 transition-transform duration-300 ${
+                      isActive
+                        ? "scale-x-100 opacity-100"
+                        : "scale-x-0 opacity-0"
+                    }`}
+                  />
+                  {isActive && (
+                    <span className="animate-nav-dot absolute -bottom-[7px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-pink-400" />
+                  )}
+                </button>
+              );
+            })}
             <Link to="/about" className="hover:text-white transition-colors duration-300">About</Link>
           </div>
 
@@ -293,24 +362,40 @@ export default function Navbar() {
 
         {/* Mobile menu panel */}
         <div
-          className={`overflow-hidden border-t border-[#232335] bg-[#0B0B0F]/95 backdrop-blur-xl transition-all duration-300 md:hidden ${
+          className={`overflow-hidden border-t border-[#232335] bg-[#0B0B0F]/95 backdrop-blur-xl transition-all duration-500 md:hidden ${
             isMobileMenuOpen ? "max-h-96" : "max-h-0"
           }`}
         >
           <div className="flex flex-col px-6 py-4 space-y-1">
-            <button onClick={() => handleNavClick('home')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
-              Home
-            </button>
-            <button onClick={() => handleNavClick('templates')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
-              Templates
-            </button>
-            <button onClick={() => handleNavClick('how-it-works')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
-              How It Works
-            </button>
-            <button onClick={() => handleNavClick('faq')} className="cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
-              FAQ
-            </button>
-            <Link to="/about" onClick={() => setIsMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white">
+            {NAV_SECTIONS.map((id, index) => {
+              const label = id === "how-it-works" ? "How It Works" : id === "home" ? "Home" : id.charAt(0).toUpperCase() + id.slice(1);
+              return (
+                <button
+                  key={id}
+                  onClick={() => handleNavClick(id)}
+                  className={`cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium transition-all duration-300 ${
+                    isMobileMenuOpen
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-2 opacity-0"
+                  } ${
+                    activeSection === id
+                      ? "bg-white/[0.06] text-white"
+                      : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                  }`}
+                  style={{ transitionDelay: isMobileMenuOpen ? `${80 + index * 50}ms` : "0ms" }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+            <Link
+              to="/about"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`cursor-pointer rounded-xl px-4 py-3 text-left text-sm font-medium transition-all duration-300 ${
+                isMobileMenuOpen ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+              } text-white/70 hover:bg-white/[0.05] hover:text-white`}
+              style={{ transitionDelay: isMobileMenuOpen ? "380ms" : "0ms" }}
+            >
               About
             </Link>
           </div>
