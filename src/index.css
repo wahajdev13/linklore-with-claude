@@ -1,82 +1,382 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   LINKLORE — VISUAL SYSTEM
+   ───────────────────────────────────────────────────────────────────────────
+   A dark storefront. Depth comes from light, edges and hierarchy — not from
+   stacked blur. Two easings only, three entrance variants only, so the whole
+   site reads as choreographed rather than assembled.
+
+   PERFORMANCE CONTRACT — read before adding anything here:
+   · Never animate `filter: blur()`, `box-shadow`, `width`/`height`, or `top`/
+     `left`. Animate `transform` and `opacity`. Nothing else is free.
+   · Never put `mix-blend-mode` on a moving element or a full-viewport overlay.
+     A blend mode forces the browser to re-blend with its backdrop every frame,
+     which defeats compositing entirely.
+   · `will-change` is a permanent compositor layer. Only the cursor aura earns
+     it, because it moves on every single frame.
+
+   Custom classes live in @layer components on purpose — Tailwind utilities sit
+   in a later layer, so a utility in the markup always wins over a class here.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Sora", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-editorial: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-void: #04040a;
+  --color-ink: #0b0b0f;
+  --color-shell: #12121a;
+  --color-edge: #232335;
+  --color-blush: #ec4899;
+  --color-orchid: #a855f7;
+  --color-iris: #8b5cf6;
+
+  /* Two easings for everything. Cinema decelerates, drama is a hard in-out. */
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drama: cubic-bezier(0.83, 0, 0.17, 1);
+
+  --nav-h: 5.5rem;
 }
 
-html {
-  scrollbar-color: #2a2a3a #0b0b0f;
+/* ─────────────────────────────────────── typed custom properties ───────── */
+
+/* The stage writes these every frame. Registering them as typed properties lets
+   the engine skip re-parsing the value and narrows what it has to invalidate —
+   an unregistered custom property set on a <section> dirties style for the whole
+   subtree beneath it. The writers also skip sub-epsilon changes (see
+   hooks/useScene.js), so an idle page does no style work at all. */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --pc {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --pp {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --pps {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --vel {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --focus {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --px {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --py {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --my {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --ty {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 
-body {
-  margin: 0;
-  background: #0b0b0f;
-}
+/* ─────────────────────────────────────────────────────────────── base ───── */
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
-  font-feature-settings: "ss01";
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(32px);
-  transition:
-    opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.reveal.active {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ── Custom scrollbar ─────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0b0b0f;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #2d2d3f, #232335);
-  border-radius: 8px;
-  border: 2px solid #0b0b0f;
-  transition: background 200ms;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #ec4899, #8b5cf6);
-}
-
-/* ── Hero entrance (staggered on load) ────────────────────────────── */
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(26px);
-    filter: blur(6px);
+@layer base {
+  html {
+    /* Custom rAF scrolling does the easing; native smooth would fight it. */
+    scroll-behavior: auto;
+    scrollbar-color: #2a2a3a #04040a;
+    -webkit-tap-highlight-color: transparent;
   }
-  to {
+
+  /* `clip` rather than `hidden`: keeps position:sticky working while still
+     containing the elements that deliberately overflow their sections. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background: #04040a;
+    color: #fff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Film grain. Deliberately NOT `mix-blend-mode` — a blend mode on a
+     full-viewport fixed layer forces the browser to flatten and re-blend the
+     entire page on every frame, which was the single largest scroll cost on
+     this site. Plain low-opacity alpha reads the same at this strength. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-feature-settings: "ss01";
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(236, 72, 153, 0.32);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f9a8d4;
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #04040a;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #2d2d3f, #232335);
+    border-radius: 8px;
+    border: 2px solid #04040a;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ec4899, #8b5cf6);
+  }
+}
+
+/* ───────────────────────────────────────────────────── reveal system ───── */
+
+@layer components {
+  /* Three variants, not nine. `rise` is the entrance, `mask` is the emphasis
+     beat for headlines, `fade` is for decorative light that shouldn't travel.
+     The variants that were cut (blur, scale, iris, curtain, fall, left, right)
+     were the expensive ones and the least legible — `blur` in particular
+     animated a 22px filter, repainting the element on every frame.
+
+     Duration is 620ms, not 1150ms: an entrance that hasn't resolved by the time
+     the eye arrives reads as lag, not as grace. */
+  [data-reveal] {
+    --reveal-duration: 620ms;
+    --reveal-delay: 0ms;
+    opacity: 0;
+    transition:
+      opacity var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
+      transform var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
+      clip-path var(--reveal-duration) var(--ease-cinema) var(--reveal-delay);
+  }
+
+  [data-reveal="rise"] {
+    transform: translate3d(0, 2.25rem, 0);
+  }
+
+  [data-reveal="mask"] {
+    clip-path: inset(0 0 102% 0);
+    transform: translate3d(0, 1.25rem, 0);
+  }
+
+  /* Opacity only — for glows and plates that shouldn't appear to move. */
+  [data-reveal="fade"] {
+    transform: none;
+  }
+
+  [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-reveal="mask"].is-in {
+    clip-path: inset(0 0 0 0);
+  }
+
+  /* Legacy reveal class, still used by /about. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 600ms var(--ease-cinema),
+      transform 600ms var(--ease-cinema);
+  }
+
+  .reveal.active {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
-.hero-anim {
-  opacity: 0;
-  animation: hero-rise 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* ─────────────────────────────────────────── kinetic typography ───────── */
+
+@layer components {
+  /* Masked line-by-line reveal. Each line clips its own inner span. */
+  .rt {
+    display: block;
+  }
+
+  .rt__line {
+    display: block;
+    overflow: hidden;
+    /* Descenders would otherwise be shaved off by the clip. */
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  .rt__line > span {
+    display: block;
+    opacity: 0;
+    transform: translate3d(0, 110%, 0);
+    transition:
+      transform 780ms var(--ease-cinema),
+      opacity 500ms linear;
+    transition-delay: calc(var(--i, 0) * 70ms + var(--rt-delay, 0ms));
+  }
+
+  .rt.is-in .rt__line > span {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rt--words .rt__line > span {
+    display: inline-block;
+  }
+
+  /* Four steps, deliberate ratios. The previous scale topped out at 16rem,
+     which is a poster rather than a headline — it forced single-word lines and
+     left the tier below it nothing to say. */
+  .type-giga {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 10.5vw, 8rem);
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+    font-weight: 800;
+  }
+
+  .type-mega {
+    font-family: var(--font-display);
+    font-size: clamp(2.375rem, 6.6vw, 5.25rem);
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+    font-weight: 700;
+  }
+
+  .type-major {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.9vw, 3.125rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+
+  .type-editorial {
+    font-family: var(--font-editorial);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .type-micro {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    line-height: 1;
+  }
+
+  /* Enormous background word — the type becomes scenery. Used sparingly: two
+     per page. Six of them, as before, is wallpaper rather than emphasis. */
+  .ghost {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 0.72;
+    letter-spacing: -0.06em;
+    color: rgba(255, 255, 255, 0.035);
+    user-select: none;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .ghost--stroke {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(236, 72, 153, 0.14);
+  }
+
+  .ink-gradient {
+    background-image: linear-gradient(
+      100deg,
+      #fff 0%,
+      #ffd9ef 22%,
+      #ec4899 48%,
+      #a855f7 72%,
+      #fff 100%
+    );
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .ink-gradient--live {
+    animation: ink-drift 9s var(--ease-cinema) infinite;
+  }
+
+  /* The wordmark needs the whole ramp inside eight characters, so it gets a
+     tighter gradient than the display headings. */
+  .brand-mark {
+    background-image: linear-gradient(100deg, #f472b6 0%, #ec4899 38%, #a855f7 78%, #c4b5fd 100%);
+    background-size: 100% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .vertical-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
 }
 
-/* ── Animated gradient text ───────────────────────────────────────── */
-@keyframes gradient-shift {
+@keyframes ink-drift {
   0%,
   100% {
     background-position: 0% 50%;
@@ -86,122 +386,1043 @@ h4 {
   }
 }
 
-.animated-gradient-text {
-  background-size: 200% auto;
-  animation: gradient-shift 5s ease infinite;
-}
+/* ─────────────────────────────────── page transition keyframes ─────────── */
 
-/* ── Floating ambient orbs ────────────────────────────────────────── */
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
   }
-  50% {
-    transform: translate3d(28px, -34px, 0) scale(1.06);
-  }
-}
-
-@keyframes float-slower {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-30px, 26px, 0) scale(1.08);
-  }
-}
-
-.animate-float-slow {
-  animation: float-slow 14s ease-in-out infinite;
-}
-
-.animate-float-slower {
-  animation: float-slower 18s ease-in-out infinite;
-}
-
-/* ── CTA glow pulse ───────────────────────────────────────────────── */
-@keyframes glow-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 40px rgba(236, 72, 153, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 70px rgba(236, 72, 153, 0.55), 0 0 110px rgba(139, 92, 246, 0.3);
-  }
-}
-
-.animate-glow-pulse {
-  animation: glow-pulse 3.2s ease-in-out infinite;
-}
-
-/* ── Button sheen sweep on hover ──────────────────────────────────── */
-.btn-sheen {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-sheen::after {
-  content: "";
-  position: absolute;
-  top: -20%;
-  left: -160%;
-  width: 55%;
-  height: 140%;
-  background: linear-gradient(
-    105deg,
-    transparent,
-    rgba(255, 255, 255, 0.32),
-    transparent
-  );
-  transform: skewX(-20deg);
-  pointer-events: none;
-  transition: left 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.btn-sheen:hover::after {
-  left: 160%;
-}
-
-/* ── Navbar underline dot pulse for active section ────────────────── */
-@keyframes nav-dot-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(236, 72, 153, 0);
-  }
-}
-
-.animate-nav-dot {
-  animation: nav-dot-pulse 2.2s ease-in-out infinite;
-}
-
-/* ── Reduced motion: kill decorative animation, keep content visible ── */
-@media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .reveal.active {
+  to {
     opacity: 1;
     transform: none;
-    transition: none;
   }
+}
 
-  .hero-anim,
-  .animated-gradient-text,
-  .animate-float-slow,
-  .animate-float-slower,
-  .animate-glow-pulse,
-  .animate-nav-dot {
-    animation: none;
+@keyframes page-exit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+/* ────────────────────────────── badge / icon micro-animations ──────────── */
+
+/* Ping once when a badge enters — draws the eye without looping forever. */
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
     opacity: 1;
   }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
 
-  .btn-sheen::after {
+/* Continuous gentle pulse for the discount badge. */
+@keyframes badge-breathe {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.06); }
+}
+
+/* Arrow icon diagonal pop on CTA hover — runs once per hover. */
+@keyframes icon-pop {
+  0%   { transform: translate(0, 0); }
+  45%  { transform: translate(4px, -4px); }
+  100% { transform: translate(2px, -2px); }
+}
+
+/* ─────────────────────────────── card glow keyframes ───────────────────── */
+
+/* Sweeping halo that traces the card border — opacity only animation,
+   the gradient is static so it is cached. */
+@keyframes border-trace {
+  0%   { opacity: 0; transform: translate3d(-110%, 0, 0); }
+  35%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(110%, 0, 0); }
+}
+
+/* ────────────────────────────── text shimmer hover ─────────────────────── */
+/* Only background-position animates — no repaint cost. */
+@keyframes text-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+/* ──────────────────────────── sparkle/ping dot ─────────────────────────── */
+@keyframes sparkle-ping {
+  0%   { transform: scale(0); opacity: 0.9; }
+  80%  { transform: scale(2.4); opacity: 0.2; }
+  100% { transform: scale(3); opacity: 0; }
+}
+
+/* ──────────────────────────── nav pill slide-in ───────────────────────── */
+@keyframes nav-pill-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───────────────────────────────────────────────── section rhythm ─────── */
+
+@layer components {
+  /* One spacing scale instead of every section inventing its own clamp(). */
+  .band {
+    padding-block: clamp(3.5rem, 8vw, 7.5rem);
+  }
+
+  .band--tall {
+    padding-block: clamp(4.25rem, 11vw, 11rem);
+  }
+
+  .band--tight {
+    padding-block: clamp(2.75rem, 5vw, 4.5rem);
+  }
+
+  .shell {
+    margin-inline: auto;
+    max-width: 1480px;
+    padding-inline: 1.5rem;
+  }
+
+  @media (width >= 1280px) {
+    .shell {
+      padding-inline: 2.5rem;
+    }
+  }
+}
+
+/* ──────────────────────────────────────────── atmosphere & surfaces ───── */
+
+@layer components {
+  .aurora {
+    position: absolute;
+    inset: -25% -10%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  /* No blur, no blend mode, no will-change.
+     A radial gradient fading to transparent IS a soft glow — the 100–160px
+     Gaussian that used to sit on top of it had to be recomputed every frame
+     because the drift animation changed `scale`, and `mix-blend-mode: screen`
+     meant the result could never live on its own composited layer. Over a
+     #04040a background, plain alpha reads within a hair of screen blending. */
+  .aurora__orb {
+    position: absolute;
+    border-radius: 9999px;
+  }
+
+  /* Volumetric shaft of light. The blur here is static, so it is rasterized
+     once and cached; only `opacity` animates. */
+  .beam {
+    position: absolute;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(236, 72, 153, 0) 0%,
+      rgba(236, 72, 153, 0.16) 35%,
+      rgba(168, 85, 247, 0.1) 70%,
+      rgba(168, 85, 247, 0) 100%
+    );
+    filter: blur(22px);
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 120% 80% at 50% 40%,
+      transparent 40%,
+      rgba(4, 4, 10, 0.55) 100%
+    );
+  }
+
+  .dotfield {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, #000 20%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, #000 20%, transparent 75%);
+  }
+
+  /* Depth from edges: a lit top border, a defined 1px hairline, contained
+     shadow. Cheaper than blur and reads more precise. */
+  .glass {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.014)),
+      rgba(18, 18, 26, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow:
+      0 18px 48px -18px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  }
+
+  /* Backdrop blur is the expensive one — reserved for overlays. */
+  .glass-blur {
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+  }
+
+  .hairline {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.16) 50%,
+      transparent
+    );
+  }
+
+  /* Solid plates used to create hard section edges over the particle field. */
+  .slab {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .slab--diag {
+    clip-path: polygon(0 3.5vw, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
+  }
+
+  .slab--diag-up {
+    clip-path: polygon(0 0, 100% 3.5vw, 100% calc(100% - 3.5vw), 0 100%);
+  }
+
+  .slab--arch {
+    clip-path: ellipse(120% 100% at 50% 100%);
+  }
+}
+
+/* ───────────────────────────────────────────────── interaction ────────── */
+
+@layer components {
+  /* Magnetic pull — JS writes --mx/--my in px. */
+  .magnet {
+    transform: translate3d(calc(var(--mx, 0) * 1px), calc(var(--my, 0) * 1px), 0);
+    transition: transform 450ms var(--ease-cinema);
+  }
+
+  .magnet[data-active="true"] {
+    transition-duration: 120ms;
+  }
+
+  .tilt {
+    perspective: 1400px;
+  }
+
+  /* No permanent will-change: this only moves while a fine pointer is inside
+     it, and a standing compositor layer per tilt is a real memory cost. */
+  .tilt__inner {
+    transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(calc(var(--tx, 0) * 1deg));
+    transform-style: preserve-3d;
+    transition: transform 600ms var(--ease-cinema);
+  }
+
+  .sheen {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .sheen::after {
+    content: "";
+    position: absolute;
+    top: -25%;
+    left: -170%;
+    width: 60%;
+    height: 150%;
+    background: linear-gradient(
+      104deg,
+      transparent,
+      rgba(255, 255, 255, 0.3),
+      transparent
+    );
+    transform: skewX(-20deg);
+    pointer-events: none;
+    transition: left 850ms var(--ease-cinema);
+  }
+
+  .sheen:hover::after,
+  .sheen:focus-visible::after {
+    left: 170%;
+  }
+
+  /* Primary action. A *static* shadow, not the infinite box-shadow pulse this
+     replaced — animating box-shadow repaints the element every frame forever,
+     and a throbbing CTA reads as cheap anyway. */
+  .cta-glow {
+    box-shadow:
+      0 18px 44px -16px rgba(236, 72, 153, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* The cursor companion. A zero-size anchor point that gets transformed to the
+     pointer; children centre themselves on it. These two elements move on every
+     frame, so they are the only things on the site that earn `will-change`. */
+  .aura {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    z-index: 80;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  /* Fixed box, scaled by transform. Transitioning width/height would run layout
+     on every hover. */
+  .aura__ring {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    transform: translate(-50%, -50%) scale(var(--ring-scale, 1));
+    transition:
+      transform 460ms var(--ease-cinema),
+      opacity 360ms ease,
+      background-color 360ms ease;
+  }
+
+  .aura__label {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0;
+    white-space: nowrap;
+    transition:
+      opacity 300ms ease,
+      transform 440ms var(--ease-cinema);
+  }
+
+  .aura[data-state="label"] .aura__label {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
 
-  html {
-    scroll-behavior: auto;
+  .edge-fade-y {
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  }
+}
+
+/* ─────────────────────────────────────────── full-screen takeover ─────── */
+
+@keyframes takeover-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes takeover-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The media doesn't fade in — it expands from a smaller inset, so opening a
+   preview feels like stepping into the story rather than stacking a dialog.
+   The end state rounds back to 0: any residual corner radius would clip content
+   sitting at the edges of the animated box. */
+@keyframes takeover-media {
+  from {
+    opacity: 0;
+    clip-path: inset(12% 16% 12% 16% round 26px);
+    transform: scale(1.1);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 0px);
+    transform: scale(1);
+  }
+}
+
+@layer components {
+  .takeover-fade {
+    animation: takeover-fade 340ms var(--ease-cinema) both;
+  }
+
+  .takeover-rise {
+    animation: takeover-rise 620ms var(--ease-cinema) both;
+    animation-delay: var(--takeover-delay, 0ms);
+  }
+
+  .takeover-media {
+    animation: takeover-media 720ms var(--ease-cinema) both;
+  }
+
+  /* Exit: everything collapses together, faster than it arrived. */
+  .takeover--closing .takeover-fade,
+  .takeover--closing .takeover-rise,
+  .takeover--closing .takeover-media {
+    animation: takeover-fade 280ms var(--ease-drama) reverse both;
+    animation-delay: 0ms;
+  }
+}
+
+/* ───────────────────────────────────────────── ambient keyframes ─────── */
+
+/* Translation only. The previous version also animated `scale`, which forced
+   the orb's gradient and filter to be re-rasterized on every frame. */
+@keyframes orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(3%, -5%, 0);
+  }
+  66% {
+    transform: translate3d(-4%, 3%, 0);
+  }
+}
+
+/* Opacity only, so the static blur on `.beam` is never recomputed. */
+@keyframes beam-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+@keyframes scroll-hint {
+  0% {
+    transform: translateY(-90%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(190%);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer-sweep {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* Replayable single-line entrance — used where a value changes and the new one
+   should arrive rather than swap. Remount via `key` to fire it again. */
+@keyframes line-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  .anim-orb {
+    animation: orb-drift var(--orb-duration, 26s) ease-in-out infinite;
+  }
+
+  .anim-beam {
+    animation: beam-breathe var(--beam-duration, 12s) ease-in-out infinite;
+  }
+
+  .anim-float {
+    animation: float-y var(--float-duration, 7s) ease-in-out infinite;
+  }
+
+  .anim-hint {
+    animation: scroll-hint 2.4s var(--ease-cinema) infinite;
+  }
+
+  .anim-line-rise {
+    animation: line-rise 620ms var(--ease-cinema) both;
+  }
+
+  /* Page-level enter animation. Wrap a route's root element with this. */
+  .page-enter {
+    animation: page-enter 520ms var(--ease-cinema) both;
+  }
+
+  /* Badge micro-entrance. */
+  .anim-badge-pop {
+    animation: badge-pop 480ms var(--ease-cinema) both;
+  }
+
+  /* Breathing badge — used on discount pills. */
+  .anim-badge-breathe {
+    animation: badge-breathe 2.8s ease-in-out infinite;
+  }
+
+  /* ── Card glow-trace ── */
+  /* A horizontal light sweep across the top edge of a card on hover.
+     The pseudo-element is positioned inside the card (overflow: hidden),
+     so it never repaints anything outside its container. */
+  .card-glow-trace {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .card-glow-trace::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60%;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(236, 72, 153, 0.9),
+      rgba(168, 85, 247, 0.9),
+      transparent
+    );
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+
+  .card-glow-trace:hover::before {
+    animation: border-trace 820ms var(--ease-cinema) both;
+  }
+
+  /* ── Text shimmer hover ── */
+  /* Sweeping highlight across a text element on hover.
+     Only background-position changes — zero repaint cost. */
+  .text-shimmer-hover {
+    background-image: linear-gradient(
+      120deg,
+      rgba(255,255,255,0.45) 0%,
+      rgba(255,255,255,0.45) 40%,
+      rgba(236,72,153,0.9)  50%,
+      rgba(255,255,255,0.45) 60%,
+      rgba(255,255,255,0.45) 100%
+    );
+    background-size: 300% auto;
+    background-position: -200% center;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: background-position 600ms var(--ease-cinema), color 300ms ease;
+  }
+
+  .text-shimmer-hover:hover,
+  *:hover > .text-shimmer-hover {
+    background-position: 200% center;
+  }
+
+  /* ── Sparkle ping ── */
+  /* A radial ripple that expands and fades — add/remove via JS key on mount. */
+  .sparkle-ping {
+    animation: sparkle-ping 700ms var(--ease-cinema) forwards;
+  }
+
+  /* ── Nav pill entrance ── */
+  .nav-pill-enter {
+    animation: nav-pill-slide 380ms var(--ease-cinema) both;
+  }
+
+  /* ── CTA icon diagonal pop ── */
+  /* Applied to the icon inside a primary CTA on group-hover via Tailwind group
+     fallback; this class provides the animation for non-Tailwind contexts. */
+  .icon-pop {
+    transition: transform 400ms var(--ease-cinema);
+  }
+
+  .group:hover .icon-pop {
+    animation: icon-pop 380ms var(--ease-cinema) both;
+  }
+
+  /* ── Hover lift with depth shadow ── */
+  /* Stronger than the default hover on TemplateCard — a deeper shadow and a
+     slightly greater rise. Applied as an opt-in class. */
+  .card-lift {
+    transition:
+      transform 500ms var(--ease-cinema),
+      box-shadow 500ms var(--ease-cinema);
+  }
+
+  .card-lift:hover {
+    transform: translate3d(0, -6px, 0);
+    box-shadow:
+      0 36px 80px -28px rgba(236, 72, 153, 0.55),
+      0 16px 32px -12px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* ── Stagger helpers ── */
+  /* Used on lists where children should enter one-by-one. Set --stagger-i on
+     the child via inline style, then apply .stagger-child on the parent. */
+  .stagger-child > * {
+    transition-delay: calc(var(--stagger-i, 0) * 60ms);
+  }
+
+  /* ── Footer link glow ── */
+  .footer-link {
+    position: relative;
+    display: inline-block;
+  }
+
+  .footer-link::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, #ec4899, #a855f7);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 400ms var(--ease-cinema);
+  }
+
+  .footer-link:hover::after {
+    transform: scaleX(1);
+  }
+
+  /* ── Glass card shimmer border pulse ── */
+  /* Replaces the box-shadow pulse that repainted every frame.            */
+  /* Uses a pseudo that only changes opacity — safe on the compositor.   */
+  .glass-pulse {
+    position: relative;
+  }
+
+  .glass-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      rgba(236, 72, 153, 0.5),
+      rgba(168, 85, 247, 0.5)
+    );
+    opacity: 0;
+    transition: opacity 400ms var(--ease-cinema);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .glass-pulse:hover::after {
+    opacity: 1;
+  }
+
+  /* ── Premium Scroll-Driven Animations ── */
+  
+  /* Applies a 3D tilt based on vertical scroll position (--pcs) and velocity (--vel).
+     Designed to wrap the animated element so it doesn't conflict with hover transforms. */
+  .scroll-tilt-card {
+    perspective: 1200px;
+    height: 100%;
+  }
+
+  .scroll-tilt-inner {
+    height: 100%;
+    transform-style: preserve-3d;
+    /* --pcs: 1 at top, -1 at bottom. Tilts back when entering, forward when leaving.
+       --vel: Adds a dynamic sway based on scroll speed. */
+    transform: rotateX(calc(var(--pcs, 0) * -12deg + var(--vel, 0) * -10deg))
+               rotateY(calc(var(--vel, 0) * 6deg))
+               translate3d(0, calc(var(--vel, 0) * 35px), 0)
+               scale(calc(1 - abs(var(--vel, 0)) * 0.05));
+    /* Uses rAF variables, so no CSS transition is needed for the scroll itself. */
+  }
+
+  /* Parallax wrapper for images inside cards. Moves opposite to scroll direction. */
+  .scroll-parallax-wrapper {
+    position: absolute;
+    inset: -15%; /* Expand so the edges don't show when translating */
+    transform: translate3d(0, calc(var(--pcs, 0) * 12%), 0);
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.09) 50%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer-sweep 1.5s linear infinite;
+  }
+}
+
+/* ────────────────────────────────── the process sequence ─────────────────
+   Three planes travelling sideways at different rates as the pinned section
+   scrolls. The theme drives the design: the product is the constant and the
+   explanation is what passes, so the copy sweeps by at full rate while the
+   artifact frames barely move.
+
+     foreground  copy panels      -200vw  the explanation, passing
+     midground   artifact frames   -36vw  the product, present throughout
+     background  giant numerals    -14vw  depth, almost still
+
+   The cross-dissolve is a consequence of the rates, not a separate effect:
+   because the artifact plane only travels 36vw across three steps, the artifacts
+   sit 18vw apart rather than 100vw like the copy panels. Each is ~30vw wide, so
+   consecutive ones overlap and dissolve through each other at centre — the frame
+   appears to morph while genuinely travelling.
+
+   Every value derives from `--pps` (smoothed pinned progress) and `--vel`
+   (scroll velocity), written once per frame on the section by useScene. Bind to
+   `--pps`, never `--pp`: welding a transform to raw scroll reproduces every
+   jitter in the wheel, which is what makes scroll animation feel like a dragged
+   carousel. `--vel` gives each plane a small vertical lag proportional to its
+   depth.
+
+   `--focus` is a trapezoid window per step — 0 before its turn, 1 through the
+   plateau, 0 after — built from min/clamp so it needs no abs() and no keyframes.
+   The four edges arrive as literal multipliers from JSX because CSS calc cannot
+   divide by a var(). Children inherit it and offset by their own `--lag`.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  /* A travelling plane. `--travel` is its total displacement across the whole
+     sequence; `--lean` is how far it lags vertically under scroll velocity,
+     which is the cue that sells the depth ordering. */
+  .seq-plane {
+    position: absolute;
+    inset: 0;
+    transform: translate3d(
+      calc(var(--pps, 0) * var(--travel, 0px)),
+      calc(var(--vel, 0) * var(--lean, 0px)),
+      0
+    );
+  }
+
+  /* Copy block. Travels the full rate, so it necessarily crosses the near-static
+     artifact band on its way in — differential rates make that unavoidable. The
+     opacity window is therefore tuned so the copy is only lit once it is clear of
+     that band: it sweeps in from the right unseen, lights up in the left column,
+     holds, then fades as it leaves. Worst-case overlap while both are visible is
+     ~140px at 2% opacity. The two ~2% stretches where no copy is lit are the
+     point, not a gap — the product is alone on screen for a beat between
+     explanations, which is the whole theme. */
+  .seq-panel {
+    position: absolute;
+    top: 50%;
+    width: 39%;
+    opacity: clamp(0, calc((var(--focus, 0) - 0.5) * 2.6), 1);
+    transform: translate3d(0, -50%, 0)
+      scale(calc(0.97 + var(--focus, 0) * 0.03));
+  }
+
+  /* Inner stagger: each line lags the one above it by shifting the window it
+     reads off the parent's --focus. */
+  .seq-line {
+    opacity: clamp(0, calc((var(--focus, 0) - var(--lag, 0)) * 3), 1);
+    transform: translate3d(
+      0,
+      calc(clamp(0, calc(1 - (var(--focus, 0) - var(--lag, 0)) * 3), 1) * 18px),
+      0
+    );
+  }
+
+  /* Artifact frame. Turns to face the viewer as it reaches centre, and its
+     opacity is what produces the dissolve where neighbours overlap. */
+  .seq-artifact {
+    position: absolute;
+    top: 50%;
+    width: 27%;
+    opacity: var(--focus, 0);
+    transform: perspective(1600px) translate3d(-50%, -50%, 0)
+      scale(calc(0.92 + var(--focus, 0) * 0.08))
+      rotateY(calc((var(--center, 0) - var(--pps, 0)) * 20deg));
+  }
+
+  /* The other candidates in step one. They don't merely fade — they fly outward
+     as the choice lands. */
+  .seq-ghost {
+    opacity: calc(var(--focus, 0) * 0.55);
+    transform: translate3d(
+        calc((1 - var(--focus, 0)) * var(--fan-x, 40px)),
+        calc((1 - var(--focus, 0)) * var(--fan-y, -30px)),
+        0
+      )
+      rotate(calc(var(--fan-r, 6deg) + (1 - var(--focus, 0)) * var(--fan-r, 6deg)));
+  }
+
+  .seq-numeral {
+    position: absolute;
+    top: 50%;
+    opacity: calc(var(--focus, 0) * 0.65);
+    transform: translate3d(0, -50%, 0);
+  }
+
+  /* The leading edge of the progress fill. The element spans the whole rail and
+     carries the visual dot at its right end, so translating by a percentage of
+     its own box moves the dot across the rail — no measured pixel width, and no
+     `left` animation, which would put layout back in the frame path. */
+  .seq-rail-dot {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    transform: translate3d(calc((var(--pps, 0) - 1) * 100%), 0, 0);
+  }
+
+  .seq-tick {
+    opacity: calc(0.25 + var(--focus, 0) * 0.75);
+    transform: translate3d(0, calc(var(--focus, 0) * -2px), 0);
+  }
+}
+
+/* ──────────────────────────────────── hero scale-away ────────────────────
+   The hero recedes like a card being set down while the catalog climbs over it.
+   Three things here are deliberate:
+
+   · It FADES as it shrinks. Every section sits over the shared fixed particle
+     canvas, so giving the catalog an opaque background to hide the receding hero
+     would occlude the particle field. Fading the hero out instead means the
+     catalog stays transparent and the particles keep showing through.
+   · The border-radius is NOT animated. Animating it on a full-viewport element
+     is a full-viewport repaint every frame. Instead the radius is fixed from the
+     start: at scale 1 the rounded corners sit outside the viewport and cannot be
+     seen, and they simply come into view as the card shrinks.
+   · The dim is an overlay's opacity, not `filter: brightness()`, which the
+     performance contract at the top of this file rules out.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  /* Desktop only. On a phone the hero is taller than the viewport (it carries its
+     own crop of the preview cluster), so a fixed-height sticky box would clip it. */
+  .hero-dim,
+  .hero-edge {
+    opacity: 0;
+  }
+
+  @media (width >= 64rem) {
+    .hero-recede {
+      /* Top-centre, NOT centre. With a centred origin the top edge drops by
+         (1 − scale) × height / 2, opening a gap above the receding hero that
+         nothing is arriving to cover. Anchoring at the top puts the whole gap at
+         the bottom — where the catalog is coming from. */
+      transform-origin: 50% 0%;
+      transform: scale(calc(1 - var(--pps, 0) * 0.12));
+      /* Floors at 0.35, and that floor is the important part.
+         An earlier version drove this to 0 on the theory that the hero had to be
+         gone before the catalog covered it. It doesn't: the sticky hero occupies
+         the whole viewport for the entire pin, so the catalog cannot be on screen
+         until the pin releases — measured, its top sits exactly at the viewport
+         bottom when `--pps` reaches 1. Fading to zero therefore bought nothing and
+         cost a dead frame: the recede ended on an empty screen, hero invisible and
+         catalog not yet arrived. Holding at 0.35 keeps a receded card on screen
+         until it scrolls away normally. */
+      opacity: clamp(0.35, calc((1 - var(--pps, 0)) * 4), 1);
+    }
+
+    /* The card edge. A hairline ring rather than a filled background: a fill
+       would occlude the particle field, which is the one thing the hero must
+       not do. Invisible at rest, so the corner radius costs nothing until the
+       card starts to shrink. */
+    .hero-edge {
+      opacity: calc(var(--pps, 0) * 1.4);
+    }
+
+    /* Kept below the opacity floor so the two don't compound into black. */
+    .hero-dim {
+      opacity: calc(var(--pps, 0) * 0.45);
+    }
+  }
+}
+
+
+@layer components {
+  /* Choreography bound to `--pps` has to live in a class, not an inline style.
+     Inline styles win over the `!important` in the reduced-motion block, so any
+     scroll-driven transform written inline is unreachable by the still path — it
+     keeps animating for someone who asked for no animation. Per-element values
+     come in as custom properties instead. */
+  .hero-ghost {
+    transform: translate3d(0, calc(var(--pps, 0) * -110px), 0);
+  }
+
+  .hero-floater {
+    transform: translate3d(
+      calc(var(--px, 0) * var(--depth, 0) * -1px),
+      calc(
+        var(--py, 0) * var(--depth, 0) * -0.7px + var(--pps, 0) *
+          var(--lift, 0px)
+      ),
+      0
+    );
+  }
+
+  .featured-lift {
+    transform-origin: 50% 100%;
+    transform: perspective(1600px)
+      rotateX(calc((1 - min(var(--pps, 0) * 3, 1)) * 10deg))
+      scale(calc(0.92 + min(var(--pps, 0) * 3, 1) * 0.08));
+  }
+}
+
+/* The spectacular version and the still version are both first-class. Nothing
+   below is decorative-only: every reveal must resolve to its final state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  /* New animation classes: resolve immediately for reduced-motion users. */
+  .page-enter,
+  .anim-badge-pop,
+  .anim-badge-breathe,
+  .card-glow-trace::before,
+  .sparkle-ping {
+    animation: none !important;
+  }
+
+  .text-shimmer-hover {
+    background-image: none !important;
+    color: inherit !important;
+  }
+
+  .card-lift:hover {
+    transform: none !important;
+  }
+
+  .footer-link::after {
+    transition: none !important;
+  }
+
+  .scroll-tilt-inner,
+  .scroll-parallax-wrapper {
+    transform: none !important;
+  }
+
+  [data-reveal],
+  [data-reveal].is-in {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .rt__line > span {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .reveal,
+  .reveal.active {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .sheen::after {
+    display: none;
+  }
+
+  .aura {
+    display: none;
+  }
+
+  /* Collapse every pin. `.pin-scene` is the tall wrapper that supplies scroll
+     travel; `.pin-viewport` is the 100svh sticky box inside it. Both are
+     meaningless once the choreography is off, and leaving them in place is not
+     merely untidy — it is what let the stacked sequence fallback (≈5900px of
+     content at desktop width) overflow a section locked to 280vh and paint
+     straight over the studio, the story break and the testimonial wall. Any new
+     pinned section must carry these two classes. */
+  .pin-scene {
+    height: auto !important;
+  }
+
+  .pin-viewport {
+    position: static !important;
+    height: auto !important;
+  }
+
+  .hero-ghost,
+  .hero-floater,
+  .featured-lift {
+    transform: none !important;
+  }
+
+  /* The process sequence travels sideways across three planes, which is
+     unreadable held still — the panels would sit off-screen with no way to bring
+     them in. So reduced motion swaps the pinned version for the stacked one at
+     every width: same copy, same artifacts, each already in the state its step
+     describes. */
+  .seq-pinned {
+    display: none !important;
+  }
+
+  .seq-stacked {
+    display: block !important;
+  }
+
+  .seq-plane,
+  .seq-panel,
+  .seq-artifact,
+  .seq-ghost,
+  .seq-numeral,
+  .seq-line {
+    transform: none !important;
+  }
+
+  /* The hero stays put and fully legible rather than receding. */
+  .hero-recede {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .hero-dim,
+  .hero-edge {
+    opacity: 0 !important;
   }
 }

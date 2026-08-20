@@ -1,0 +1,133 @@
+import { useEffect } from 'react';
+import { approach, clamp, subscribe } from '../lib/stage';
+
+/**
+ * Publishes scroll progress for a section as CSS custom properties, so the
+ * choreography lives in CSS `calc()` instead of React state:
+ *
+ *   --p    0 → 1   section entering the bottom of the viewport → leaving the top
+ *   --pc  −1 → 1   below the viewport centre → above it (0 = perfectly centred)
+ *   --pp   0 → 1   pinned progress: scroll travel of a tall sticky section
+ *   --pps  0 → 1   the same, smoothed  (pinned only)
+ *   --vel −1 → 1   normalized scroll velocity (pinned only)
+ *
+ * `--pps` and `--vel` are what separate scroll-driven motion that feels authored
+ * from motion that feels like a dragged carousel. Binding a transform straight to
+ * `--pp` welds it to the wheel: every jitter in the input shows up in the output.
+ * `--pps` eases toward `--pp` with a fixed time constant, so the motion carries
+ * momentum and settles instead of stopping dead. `--vel` lets an element lean into
+ * the direction of travel — the small, directional lag that reads as weight.
+ *
+ * Offsets are cached and only re-measured on resize, so the frame loop never
+ * touches layout.
+ *
+ * Writes are epsilon-guarded. Setting a custom property on a <section> dirties
+ * style for every descendant that might reference it, and these sections hold
+ * hundreds of nodes — so a page sitting still must do zero style work. Without
+ * the guard, `toFixed` produced a fresh string every frame forever, because the
+ * smoothed values approach their target asymptotically and never quite land.
+ */
+
+/** Below this, a change is invisible: ~0.2% of a section's travel. */
+const EPSILON = 0.002;
+
+/** Fraction of the gap closed per second. ~6 reads as weight, not lag. */
+const SMOOTH_RATE = 6;
+
+/** Scroll speed (px/s) that maps to a full-strength lean. */
+const VELOCITY_SCALE = 2400;
+
+export default function useScene(ref, { pin = false } = {}) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+
+    let top = 0;
+    let height = 1;
+    let visible = false;
+    let lastP = -1;
+    let lastPc = -2;
+    let lastPp = -1;
+    let lastPps = -1;
+    let lastVel = -2;
+    let smoothP = null;
+    let smoothPc = null;
+    let smoothPp = null;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      top = rect.top + window.scrollY;
+      height = rect.height || 1;
+    };
+
+    measure();
+
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(el);
+    window.addEventListener('resize', measure);
+
+    // Skip the maths entirely while the section is nowhere near the screen.
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+      },
+      { rootMargin: '25% 0px' }
+    );
+    visibility.observe(el);
+
+    const unsubscribe = subscribe((s, dt) => {
+      if (!visible) return;
+
+      const vh = s.view.h;
+      const travel = height + vh;
+      const p = clamp((s.scroll.y + vh - top) / travel, 0, 1);
+      const pc = clamp(
+        (s.scroll.y + vh / 2 - (top + height / 2)) / (travel / 2),
+        -1,
+        1
+      );
+
+      if (Math.abs(p - lastP) > EPSILON) {
+        lastP = p;
+        el.style.setProperty('--p', p.toFixed(4));
+      }
+
+      if (Math.abs(pc - lastPc) > EPSILON) {
+        lastPc = pc;
+        el.style.setProperty('--pc', pc.toFixed(4));
+      }
+
+      smoothPc = smoothPc === null ? pc : approach(smoothPc, pc, SMOOTH_RATE, dt);
+      el.style.setProperty('--pcs', smoothPc.toFixed(4));
+
+      const vel = clamp(s.scroll.velocity / VELOCITY_SCALE, -1, 1);
+      if (Math.abs(vel - lastVel) > 0.004) {
+        lastVel = vel;
+        el.style.setProperty('--vel', vel.toFixed(3));
+      }
+
+      if (!pin) return;
+
+      const span = Math.max(height - vh, 1);
+      const pp = clamp((s.scroll.y - top) / span, 0, 1);
+
+      if (Math.abs(pp - lastPp) > EPSILON) {
+        lastPp = pp;
+        el.style.setProperty('--pp', pp.toFixed(4));
+      }
+
+      smoothPp = smoothPp === null ? pp : approach(smoothPp, pp, SMOOTH_RATE, dt);
+      if (Math.abs(smoothPp - lastPps) > EPSILON) {
+        lastPps = smoothPp;
+        el.style.setProperty('--pps', smoothPp.toFixed(4));
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      resizeObserver.disconnect();
+      visibility.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [ref, pin]);
+}

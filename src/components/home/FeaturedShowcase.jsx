@@ -1,0 +1,304 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import Atmosphere from '../fx/Atmosphere';
+import Scene from '../fx/Scene';
+import Tilt from '../fx/Tilt';
+import useCurrencyPricing from '../../hooks/useCurrencyPricing';
+import useTemplates from '../../hooks/useTemplates';
+import { getDiscountedUsdAmount } from '../../utils/currency';
+
+const ROTATE_MS = 5600;
+const MAX_FEATURED = 4;
+
+/**
+ * The product reveal: one story fills the viewport while the page keeps scrolling
+ * underneath, the frame rising out of perspective on --pp, and the particle field
+ * told to gather around the frame itself (focusRef).
+ *
+ * The scene is 160vh, down from 240–280vh. At that height the visitor scrolled
+ * roughly a screen and a half past the point where the animation had finished —
+ * dead travel that felt like the page had stopped responding.
+ */
+export default function FeaturedShowcase() {
+  const navigate = useNavigate();
+  const { formatUsdPrice } = useCurrencyPricing();
+  const { templates, loading } = useTemplates();
+  const frameRef = useRef(null);
+  const stageRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(false);
+
+  const featured = templates.slice(0, MAX_FEATURED);
+  const count = featured.length;
+
+  // Only cycle while the scene is actually on screen and nobody is interacting.
+  useEffect(() => {
+    const node = stageRef.current;
+    if (!node || count < 2 || held) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+
+    let timer = null;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !timer) {
+          timer = setInterval(
+            () => setActive((current) => (current + 1) % count),
+            ROTATE_MS
+          );
+        } else if (!entry.isIntersecting && timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+      if (timer) clearInterval(timer);
+    };
+  }, [count, held]);
+
+  const step = (delta) => {
+    setActive((current) => (current + delta + count) % count);
+  };
+
+  if (!count && !loading) return null;
+
+  const current = featured[Math.min(active, Math.max(count - 1, 0))];
+  const discount = Number(current?.discount);
+  const hasDiscount = Number.isFinite(discount) && discount > 0;
+
+  return (
+    <Scene
+      id="featured"
+      focusRef={frameRef}
+      air={{ density: 1.45, hue: 316, speed: 0.85, link: 0.95, glow: 1.4, sway: 0.3 }}
+      className="pin-scene relative isolate h-[118vh] lg:h-[160vh]"
+      pin
+      aria-label="Featured story"
+    >
+      <div
+        ref={stageRef}
+        className="pin-viewport sticky top-0 flex h-[100svh] items-center overflow-hidden pt-[var(--nav-h)]"
+      >
+        <Atmosphere
+          vignette
+          orbs={[
+            {
+              size: 780,
+              top: '-14%',
+              left: '18%',
+              color: 'rgba(236,72,153,0.22)',
+              duration: 26,
+            },
+            {
+              size: 560,
+              bottom: '-18%',
+              right: '4%',
+              color: 'rgba(168,85,247,0.2)',
+              duration: 33,
+              delay: -9,
+            },
+          ]}
+          beams={[{ left: '50%', width: 320, rotate: 8, duration: 16 }]}
+        />
+
+        <div className="shell relative w-full">
+          <div className="flex items-center justify-between gap-6">
+            <p className="type-micro text-pink-300/80">002 — In the spotlight</p>
+            <p className="type-micro tabular-nums text-white/30">
+              {String(Math.min(active + 1, Math.max(count, 1))).padStart(2, '0')}
+              <span className="text-white/15"> / {String(count).padStart(2, '0')}</span>
+            </p>
+          </div>
+
+          <div
+            className="relative mt-6"
+            onPointerEnter={() => setHeld(true)}
+            onPointerLeave={() => setHeld(false)}
+            onFocusCapture={() => setHeld(true)}
+            onBlurCapture={() => setHeld(false)}
+          >
+            {/* The frame itself: perspective on entry, driven by pinned scroll.
+                Width is capped by the height left over after the header, the
+                controls and the nav, so a 16:10 frame always fits the viewport
+                instead of being clipped by the pinned container. */}
+            <Tilt
+              max={5}
+              className="mx-auto w-full"
+              style={{ maxWidth: 'min(1020px, calc((100svh - 18rem) * 1.6))' }}
+              innerClassName="relative"
+            >
+              <div ref={frameRef} className="featured-lift relative">
+                <div className="glass relative aspect-[16/10] overflow-hidden rounded-[24px] shadow-[0_50px_130px_-45px_rgba(0,0,0,0.9)]">
+                  {loading && !count ? (
+                    <div className="skeleton absolute inset-0" />
+                  ) : (
+                    featured.map((template, index) => {
+                      const isActive = index === active;
+                      return (
+                        <div
+                          key={template.id}
+                          aria-hidden={!isActive}
+                          // Opacity and transform only. This used to hold
+                          // `filter: blur(14px)` on every inactive slide and
+                          // animate it over 1100ms every 5.6s — four permanently
+                          // blurred full-size image layers, re-rasterized on
+                          // every transition.
+                          className="absolute inset-0 transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                          style={{
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive ? 'scale(1)' : 'scale(1.04)',
+                          }}
+                        >
+                          {template.thumbnail ? (
+                            <img
+                              src={template.thumbnail}
+                              alt={isActive ? template.title : ''}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div
+                              className={`h-full w-full bg-gradient-to-br ${
+                                template.gradient ||
+                                'from-pink-500/40 to-purple-600/40'
+                              }`}
+                            />
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_45%)]" />
+                </div>
+
+                {/* Metadata: overlaid inside the frame from `sm` up, stacked
+                    beneath it on a phone. It cannot live inside the frame at
+                    every width — the block is ~250px tall and a 16:10 frame is
+                    only ~214px on a 390px screen, so the title was clipped
+                    straight off the top and the description sat on the image. */}
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-5 sm:absolute sm:inset-x-0 sm:bottom-0 sm:mt-0 sm:p-8">
+                    <div className="min-w-0">
+                      {current?.accent && (
+                        <span className="type-micro rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-white/70">
+                          {current.accent}
+                        </span>
+                      )}
+                      <h2 className="type-major mt-3.5 max-w-xl text-white">
+                        {current?.title || 'Loading the spotlight'}
+                      </h2>
+                      <p className="mt-2.5 line-clamp-2 max-w-md text-sm leading-6 text-white/55">
+                        {current?.description}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-start gap-3.5 sm:items-end">
+                      <div className="flex items-end gap-2.5">
+                        <span className="text-3xl font-semibold tracking-tight text-white">
+                          {current
+                            ? formatUsdPrice(
+                                getDiscountedUsdAmount(
+                                  current.price,
+                                  current.discount
+                                )
+                              )
+                            : '—'}
+                        </span>
+                        {hasDiscount && (
+                          <span className="type-micro mb-1.5 rounded-full border border-pink-400/30 bg-pink-500/15 px-2.5 py-1 text-pink-200">
+                            −{current.discount}%
+                          </span>
+                        )}
+                      </div>
+
+                      {current && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/template/${current.id}`)}
+                          data-cursor="expand"
+                          className="sheen group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-semibold text-black transition-transform duration-300 hover:-translate-y-0.5 active:scale-95 sm:w-auto"
+                        >
+                          Open this story
+                          <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </button>
+                      )}
+                    </div>
+                </div>
+              </div>
+            </Tilt>
+
+            {/* Metadata deliberately escaping the frame on both sides. */}
+            <p
+              aria-hidden="true"
+              className="type-micro pointer-events-none absolute -left-2 top-1/2 hidden -translate-y-1/2 text-white/20 xl:block"
+              style={{ writingMode: 'vertical-rl' }}
+            >
+              {current?.category || 'Story'} · hand-built
+            </p>
+
+            <div className="mt-7 flex items-center justify-center gap-5">
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="Previous featured story"
+                disabled={count < 2}
+                className="glass flex h-11 w-11 items-center justify-center rounded-full text-white/60 transition-colors hover:text-white disabled:opacity-30"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+
+              <div
+                className="flex items-center gap-2.5"
+                role="tablist"
+                aria-label="Featured stories"
+              >
+                {featured.map((template, index) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={index === active}
+                    aria-label={template.title}
+                    onClick={() => setActive(index)}
+                    // The visible dot stays a 6px bar; the padding gives it a
+                    // 44px-tall hit area so it is tappable on a phone.
+                    className="group flex h-11 items-center px-1"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-1.5 rounded-full transition-all duration-500 ${
+                        index === active
+                          ? 'w-10 bg-gradient-to-r from-pink-400 to-purple-500'
+                          : 'w-1.5 bg-white/20 group-hover:bg-white/40'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="Next featured story"
+                disabled={count < 2}
+                className="glass flex h-11 w-11 items-center justify-center rounded-full text-white/60 transition-colors hover:text-white disabled:opacity-30"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Scene>
+  );
+}

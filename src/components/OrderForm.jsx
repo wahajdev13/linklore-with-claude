@@ -1,13 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { Check, FileText, MessageCircle } from 'lucide-react';
 import { db } from '../firebase';
 
 const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
 
 const inputClass =
-  'w-full rounded-xl border border-white/10 bg-black/35 px-4 py-3.5 text-white shadow-[0_8px_30px_rgba(0,0,0,0.22)] placeholder:text-white/28 transition-all duration-300 focus:outline-none focus:border-pink-400/50 focus:bg-black/45 focus:ring-4 focus:ring-pink-500/15';
-const labelClass = 'block text-[11px] font-medium uppercase tracking-[0.24em] text-white/42 mb-3';
-const errorClass = 'mt-1.5 text-xs text-red-400';
+  'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-[0.9375rem] text-white transition-all duration-300 placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10';
+const labelClass = 'type-micro mb-3 block text-white/40';
+const errorClass = 'mt-2 text-xs text-red-400';
 
 export default function OrderForm({ templateName, displayedPrice }) {
   const [form, setForm] = useState({
@@ -168,17 +170,19 @@ export default function OrderForm({ templateName, displayedPrice }) {
 
   if (submitted) {
     return (
-      <div className="rounded-[28px] border border-white/10 bg-[#12121A]/80 backdrop-blur-2xl p-10 md:p-12 flex flex-col items-center justify-center text-center gap-5 min-h-[400px] shadow-[0_18px_60px_rgba(0,0,0,0.32),0_0_50px_rgba(236,72,153,0.08)]">
-        <div className="w-16 h-16 rounded-full bg-green-500/15 border border-green-500/30 flex items-center justify-center shadow-[0_10px_30px_rgba(34,197,94,0.18)]">
-          <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
+      <div className="glass flex min-h-[420px] flex-col items-center justify-center gap-5 rounded-[28px] p-10 text-center md:p-12">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 shadow-[0_10px_30px_rgba(34,197,94,0.18)]">
+          <Check className="h-8 w-8 text-emerald-400" strokeWidth={2.5} />
         </div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-pink-300">Order Received</p>
-        <h3 className="text-3xl font-bold tracking-[-0.03em] leading-tight">One last step on WhatsApp</h3>
-        <p className="text-sm leading-6 text-white/45 max-w-sm">
+
+        <p className="type-micro text-pink-300">Order received</p>
+        <h3 className="type-editorial text-3xl leading-tight text-white">
+          One last step on WhatsApp
+        </h3>
+        <p className="max-w-sm text-[0.875rem] leading-7 text-white/45">
           A WhatsApp tab should have opened with your order details ready to send.
-          <span className="text-white/70"> Hit send there to confirm</span> — we usually reply within a few hours.
+          <span className="text-white/70"> Hit send there to confirm</span> — we
+          usually reply within a few hours.
         </p>
 
         {/* Fallback: the tab may have been blocked, or WhatsApp may not be
@@ -187,17 +191,16 @@ export default function OrderForm({ templateName, displayedPrice }) {
           href={sentUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-sheen mt-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(236,72,153,0.26)] transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
+          className="sheen mt-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-7 py-4 text-sm font-semibold text-white shadow-[0_20px_50px_-18px_rgba(236,72,153,0.9)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
         >
-          <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-          </svg>
-          Didn't open? Tap to open WhatsApp
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          Didn&rsquo;t open? Tap to open WhatsApp
         </a>
 
         <button
+          type="button"
           onClick={resetForm}
-          className="mt-1 text-xs text-white/30 underline underline-offset-4 transition-all duration-200 hover:text-white/60 active:scale-95 cursor-pointer"
+          className="mt-1 text-xs text-white/30 underline underline-offset-4 transition-colors duration-200 hover:text-white/60"
         >
           Place another order
         </button>
@@ -206,54 +209,99 @@ export default function OrderForm({ templateName, displayedPrice }) {
   }
 
   return (
-    <div className="rounded-[28px] border border-white/10 bg-[#12121A]/80 backdrop-blur-2xl p-8 md:p-9 shadow-[0_18px_60px_rgba(0,0,0,0.32),0_0_60px_rgba(236,72,153,0.1)]">
-      {/* Heading */}
-      <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-pink-300 mb-2">Place Your Order</p>
-      <h2 className="text-3xl md:text-[2rem] font-bold tracking-[-0.03em] leading-tight mb-2">How would you like your website?</h2>
-      <p className="text-sm leading-6 text-white/42 mb-10">
-        Choose an option for <span className="text-white/70">{templateName || 'this template'}</span>
+    <div className="glass rounded-[28px] p-7 md:p-9">
+      <p className="type-micro mb-4 text-pink-300">Place your order</p>
+      <h2 className="type-editorial text-3xl leading-tight text-white">
+        How would you like it built?
+      </h2>
+      <p className="mt-4 text-[0.875rem] leading-7 text-white/45">
+        Ordering{' '}
+        <span className="text-white/75">{templateName || 'this template'}</span>
+        {displayedPrice ? (
+          <>
+            {' '}
+            · <span className="text-pink-200">{displayedPrice}</span>
+          </>
+        ) : null}
       </p>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-8">
-
-        {/* ── Contact Info ── */}
+      <form onSubmit={handleSubmit} noValidate className="mt-10 space-y-8">
+        {/* ── Contact ── */}
         <div className="space-y-6">
           <div data-field="fullName">
-            <label className={labelClass}>Full Name</label>
-            <input type="text" value={form.fullName} onChange={set('fullName')}
-              placeholder="John Doe" className={inputClass} />
+            <label className={labelClass} htmlFor="order-name">
+              Full name
+            </label>
+            <input
+              id="order-name"
+              type="text"
+              value={form.fullName}
+              onChange={set('fullName')}
+              placeholder="John Doe"
+              className={inputClass}
+            />
             {errors.fullName && <p className={errorClass}>{errors.fullName}</p>}
           </div>
 
           <div data-field="phone">
-            <label className={labelClass}>WhatsApp Number</label>
-            <input type="tel" inputMode="tel" value={form.phone} onChange={set('phone')}
-              placeholder="+92 301 2895948" className={inputClass} />
-            {errors.phone
-              ? <p className={errorClass}>{errors.phone}</p>
-              : <p className="mt-1.5 text-xs text-white/28">Include your country code — this is how we reach you.</p>}
+            <label className={labelClass} htmlFor="order-phone">
+              WhatsApp number
+            </label>
+            <input
+              id="order-phone"
+              type="tel"
+              inputMode="tel"
+              value={form.phone}
+              onChange={set('phone')}
+              placeholder="+92 301 2895948"
+              className={inputClass}
+            />
+            {errors.phone ? (
+              <p className={errorClass}>{errors.phone}</p>
+            ) : (
+              <p className="mt-2 text-xs text-white/25">
+                Include your country code — this is how we reach you.
+              </p>
+            )}
           </div>
 
           <div data-field="email">
-            <label className={labelClass}>
-              Email Address <span className="normal-case text-white/25">(optional)</span>
+            <label className={labelClass} htmlFor="order-email">
+              Email <span className="normal-case tracking-normal text-white/25">(optional)</span>
             </label>
-            <input type="email" value={form.email} onChange={set('email')}
-              placeholder="john@example.com" className={inputClass} />
+            <input
+              id="order-email"
+              type="email"
+              value={form.email}
+              onChange={set('email')}
+              placeholder="john@example.com"
+              className={inputClass}
+            />
             {errors.email && <p className={errorClass}>{errors.email}</p>}
           </div>
 
           <div data-field="country">
-            <label className={labelClass}>Country</label>
-            <input type="text" value={form.country} onChange={set('country')}
-              placeholder="United States" className={inputClass} />
+            <label className={labelClass} htmlFor="order-country">
+              Country
+            </label>
+            <input
+              id="order-country"
+              type="text"
+              value={form.country}
+              onChange={set('country')}
+              placeholder="United States"
+              className={inputClass}
+            />
             {errors.country && <p className={errorClass}>{errors.country}</p>}
           </div>
 
           {!isCustom && (
             <div data-field="noCustomizationRecipientName">
-              <label className={labelClass}>Recipient Name</label>
+              <label className={labelClass} htmlFor="order-recipient">
+                Recipient name
+              </label>
               <input
+                id="order-recipient"
                 type="text"
                 value={form.noCustomizationRecipientName}
                 onChange={set('noCustomizationRecipientName')}
@@ -267,110 +315,145 @@ export default function OrderForm({ templateName, displayedPrice }) {
           )}
         </div>
 
-        {/* ── Customization Choice Cards ── */}
-        <div className="pt-1">
-          <label className={labelClass}>Customization Option</label>
+        {/* ── Customization choice ── */}
+        <div>
+          <p className={labelClass}>Customization</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {[
               {
                 value: 'none',
-                title: 'No Customization',
-                sub: 'Get the exact same website as shown in the preview — same design, layout & content.',
+                kicker: 'Ready to launch',
+                title: 'No customization',
+                sub: 'Exactly the website shown in the preview — same design, layout and content.',
               },
               {
                 value: 'custom',
-                title: 'With Customization',
-                sub: 'Personalize it with your own names, message, colors & more.',
+                kicker: 'Tailored for you',
+                title: 'With customization',
+                sub: 'Your names, your message, your colours and your photos.',
               },
-            ].map(({ value, title, sub }) => {
+            ].map(({ value, kicker, title, sub }) => {
               const active = form.option === value;
+
               return (
                 <button
                   key={value}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setForm((f) => ({ ...f, option: value }))}
-                  className={`group relative overflow-hidden text-left rounded-[1.35rem] border p-5 md:p-6 transition-all duration-300 active:scale-[0.98] ${
+                  className={`group relative overflow-hidden rounded-[20px] border p-5 text-left transition-all duration-300 active:scale-[0.98] ${
                     active
-                      ? 'border-pink-400/55 bg-[linear-gradient(180deg,rgba(236,72,153,0.18),rgba(124,58,237,0.12))] shadow-[0_18px_50px_rgba(0,0,0,0.26),0_0_38px_rgba(236,72,153,0.2)]'
-                      : 'border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))] shadow-[0_14px_36px_rgba(0,0,0,0.18)] hover:border-white/18 hover:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))]'
+                      ? 'border-pink-400/50 bg-[linear-gradient(160deg,rgba(236,72,153,0.18),rgba(124,58,237,0.12))] shadow-[0_20px_50px_-20px_rgba(236,72,153,0.6)]'
+                      : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
                   }`}
                 >
-                  <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
-                    active
-                      ? 'bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.16),transparent_34%)] opacity-100'
-                      : 'bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.1),transparent_32%)] opacity-70 group-hover:opacity-100'
-                  }`} />
-                  <div className={`pointer-events-none absolute inset-x-5 top-0 h-px transition-all duration-300 ${
-                    active ? 'bg-gradient-to-r from-transparent via-pink-300/70 to-transparent' : 'bg-gradient-to-r from-transparent via-white/20 to-transparent'
-                  }`} />
                   {active && (
-                    <span className="absolute top-4 right-4 h-6 min-w-6 rounded-full bg-gradient-to-br from-pink-500 to-purple-600 flex items-center justify-center px-1.5 shadow-[0_0_20px_rgba(236,72,153,0.42)]">
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
+                    <span className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600">
+                      <Check className="h-3 w-3 text-white" strokeWidth={3} />
                     </span>
                   )}
-                  <div className="relative">
-                    <p className={`text-[11px] font-medium uppercase tracking-[0.24em] mb-3 ${active ? 'text-pink-200/90' : 'text-white/35'}`}>
-                      {value === 'none' ? 'Ready To Launch' : 'Tailored For You'}
-                    </p>
-                    <p className={`text-base font-semibold tracking-[-0.02em] mb-2 ${active ? 'text-white' : 'text-white/78'}`}>{title}</p>
-                    <p className={`text-sm leading-6 ${active ? 'text-white/72' : 'text-white/42'}`}>{sub}</p>
-                  </div>
+
+                  <p
+                    className={`type-micro mb-3 ${
+                      active ? 'text-pink-200/90' : 'text-white/30'
+                    }`}
+                  >
+                    {kicker}
+                  </p>
+                  <p
+                    className={`text-[0.9375rem] font-semibold ${
+                      active ? 'text-white' : 'text-white/75'
+                    }`}
+                  >
+                    {title}
+                  </p>
+                  <p
+                    className={`mt-2 text-[0.8125rem] leading-6 ${
+                      active ? 'text-white/70' : 'text-white/40'
+                    }`}
+                  >
+                    {sub}
+                  </p>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* ── Customization Fields (animated) ── */}
+        {/* ── Customization fields ── */}
         <div
-          className="overflow-hidden transition-all duration-500 ease-in-out"
-          style={{ maxHeight: isCustom ? '800px' : '0px', opacity: isCustom ? 1 : 0 }}
+          className="overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ maxHeight: isCustom ? '900px' : '0px', opacity: isCustom ? 1 : 0 }}
         >
-          <div className="space-y-6 pt-3">
-            <div className="h-px bg-gradient-to-r from-white/0 via-white/12 to-white/0" />
+          <div className="space-y-6 pt-2">
+            <div className="hairline" />
 
-            <div className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3 text-sm leading-6 text-white/62 shadow-[0_10px_30px_rgba(0,0,0,0.16)]">
-              Final price will be confirmed on WhatsApp based on your customization requests.
-            </div>
+            <p className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3.5 text-[0.8125rem] leading-6 text-white/60">
+              Final price is confirmed on WhatsApp once we&rsquo;ve read your
+              customization.
+            </p>
 
             <div data-field="message">
-              <label className={labelClass}>Message / Letter in Your Wording</label>
-              <textarea rows={4} value={form.message} onChange={set('message')}
+              <label className={labelClass} htmlFor="order-message">
+                Message / letter in your words
+              </label>
+              <textarea
+                id="order-message"
+                rows={4}
+                value={form.message}
+                onChange={set('message')}
                 placeholder="Write the message or letter you'd like on the website..."
-                className={`${inputClass} resize-none`} />
+                className={`${inputClass} resize-none`}
+              />
               {errors.message && <p className={errorClass}>{errors.message}</p>}
             </div>
 
             <div>
-              <label className={labelClass}>Color Theme Preference <span className="normal-case text-white/25">(optional)</span></label>
-              <input type="text" value={form.colorTheme} onChange={set('colorTheme')}
-                placeholder="e.g. Soft pink & gold, Dark blue..." className={inputClass} />
+              <label className={labelClass} htmlFor="order-theme">
+                Colour theme{' '}
+                <span className="normal-case tracking-normal text-white/25">(optional)</span>
+              </label>
+              <input
+                id="order-theme"
+                type="text"
+                value={form.colorTheme}
+                onChange={set('colorTheme')}
+                placeholder="e.g. soft pink & gold, deep blue..."
+                className={inputClass}
+              />
             </div>
 
             <div>
-              <label className={labelClass}>Special Request <span className="normal-case text-white/25">(optional)</span></label>
-              <textarea rows={3} value={form.specialRequest} onChange={set('specialRequest')}
+              <label className={labelClass} htmlFor="order-request">
+                Special request{' '}
+                <span className="normal-case tracking-normal text-white/25">(optional)</span>
+              </label>
+              <textarea
+                id="order-request"
+                rows={3}
+                value={form.specialRequest}
+                onChange={set('specialRequest')}
                 placeholder="Anything else you'd like us to know..."
-                className={`${inputClass} resize-none`} />
+                className={`${inputClass} resize-none`}
+              />
             </div>
 
-            {/* Image Count Selector */}
             <div data-field="imageCount">
-              <label className={labelClass}>How many images will you send?</label>
-              <div className="flex gap-2.5 flex-wrap">
-                {[1,2,3,4,5,6,7,8].map((n) => {
+              <p className={labelClass}>How many images will you send?</p>
+              <div className="flex flex-wrap gap-2.5">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
                   const active = form.imageCount === n;
+
                   return (
                     <button
                       key={n}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setForm((f) => ({ ...f, imageCount: n }))}
-                      className={`w-11 h-11 rounded-xl text-sm font-semibold border transition-all duration-300 active:scale-95 cursor-pointer ${
+                      className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-all duration-300 active:scale-95 ${
                         active
-                          ? 'bg-gradient-to-br from-pink-500 to-purple-600 border-transparent text-white shadow-[0_12px_30px_rgba(236,72,153,0.24)]'
-                          : 'bg-black/30 border-white/10 text-white/50 shadow-[0_8px_24px_rgba(0,0,0,0.16)] hover:border-white/25 hover:text-white/80'
+                          ? 'border-transparent bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-[0_12px_30px_-10px_rgba(236,72,153,0.8)]'
+                          : 'border-white/[0.08] bg-black/30 text-white/45 hover:border-white/25 hover:text-white/80'
                       }`}
                     >
                       {n}
@@ -383,88 +466,103 @@ export default function OrderForm({ templateName, displayedPrice }) {
           </div>
         </div>
 
-        {/* ── Submit ── */}
         <button
           type="submit"
-          className="btn-sheen mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-4 py-4.5 text-base font-semibold text-white shadow-[0_20px_45px_rgba(236,72,153,0.28),0_0_40px_rgba(236,72,153,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_55px_rgba(236,72,153,0.35),0_0_55px_rgba(236,72,153,0.3)] active:scale-95 cursor-pointer"
+          className="sheen flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-6 py-4.5 text-base font-semibold text-white shadow-[0_24px_60px_-20px_rgba(236,72,153,0.85)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
         >
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          Review Your Order
+          <FileText className="h-4 w-4 shrink-0" />
+          Review your order
         </button>
-
       </form>
 
-      {/* ── Confirmation Modal ── */}
-      {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+      {/* ── Review dialog ── */}
+      {/* Portalled to <body>: the template page section around this form creates
+          its own stacking context, which would trap the dialog beneath the
+          fixed navigation. */}
+      {showConfirm &&
+        createPortal(
+          <div className="fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-6">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+            className="takeover-fade absolute inset-0 bg-[#04040a]/85 backdrop-blur-xl"
             onClick={() => setShowConfirm(false)}
           />
 
-          <div className="relative w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border border-white/12 bg-[#12121A] shadow-[0_-10px_60px_rgba(0,0,0,0.5),0_0_70px_rgba(236,72,153,0.1)] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-300">
-
-            <div className="sticky top-0 bg-[#12121A] px-7 pt-7 pb-4 border-b border-white/8">
-              <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-pink-300 mb-2">Almost There</p>
-              <h3 className="text-2xl font-bold tracking-[-0.03em] leading-tight">Does this look right?</h3>
-              <p className="text-sm leading-6 text-white/45 mt-1.5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Review your order"
+            className="takeover-rise glass relative max-h-[90vh] w-full overflow-y-auto rounded-t-[28px] sm:max-w-lg sm:rounded-[28px]"
+          >
+            <div className="sticky top-0 border-b border-white/[0.07] bg-[#0b0b12]/95 px-7 pb-5 pt-7 backdrop-blur-xl">
+              <p className="type-micro text-pink-300">Almost there</p>
+              <h3 className="type-editorial mt-3 text-2xl text-white">
+                Does this look right?
+              </h3>
+              <p className="mt-2 text-[0.8125rem] leading-6 text-white/45">
                 Check your details before we open WhatsApp.
               </p>
             </div>
 
-            <div className="px-7 py-6 space-y-5">
+            <div className="space-y-5 px-7 py-6">
               <Row label="Template" value={templateName || 'Template'} />
               {displayedPrice && <Row label="Price" value={displayedPrice} highlight />}
-              <div className="h-px bg-gradient-to-r from-white/0 via-white/10 to-white/0" />
+              <div className="hairline" />
               <Row label="Name" value={form.fullName} />
               <Row label="WhatsApp" value={form.phone} />
               <Row label="Email" value={form.email.trim() || 'Not provided'} />
               <Row label="Country" value={form.country} />
-              <div className="h-px bg-gradient-to-r from-white/0 via-white/10 to-white/0" />
-              <Row label="Option" value={isCustom ? 'With Customization' : 'No Customization'} />
+              <div className="hairline" />
+              <Row
+                label="Option"
+                value={isCustom ? 'With Customization' : 'No Customization'}
+              />
 
               {isCustom ? (
                 <>
                   <Row label="Message / Letter" value={form.message} />
-                  <Row label="Color Theme" value={form.colorTheme.trim() || 'Not specified'} />
-                  <Row label="Special Request" value={form.specialRequest.trim() || 'None'} />
-                  <Row label="Images You'll Send" value={form.imageCount} />
+                  <Row
+                    label="Colour theme"
+                    value={form.colorTheme.trim() || 'Not specified'}
+                  />
+                  <Row
+                    label="Special request"
+                    value={form.specialRequest.trim() || 'None'}
+                  />
+                  <Row label="Images you'll send" value={form.imageCount} />
                 </>
               ) : (
                 <Row label="Recipient" value={form.noCustomizationRecipientName} />
               )}
 
               {isCustom && (
-                <div className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3 text-xs leading-6 text-white/60">
-                  Final price is confirmed on WhatsApp once we review your customization.
-                </div>
+                <p className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3 text-xs leading-6 text-white/60">
+                  Final price is confirmed on WhatsApp once we review your
+                  customization.
+                </p>
               )}
             </div>
 
-            <div className="sticky bottom-0 bg-[#12121A] border-t border-white/8 px-7 py-5 flex flex-col-reverse sm:flex-row gap-3">
+            <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-white/[0.07] bg-[#0b0b12]/95 px-7 py-5 backdrop-blur-xl sm:flex-row">
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
+                className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3.5 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.08] hover:text-white active:scale-95"
               >
-                Go Back & Edit
+                Go back & edit
               </button>
               <button
                 type="button"
                 onClick={confirmOrder}
-                className="btn-sheen flex-[1.4] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(236,72,153,0.28)] transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                className="sheen flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_-16px_rgba(236,72,153,0.9)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
               >
-                <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-                </svg>
-                Confirm & Send
+                <MessageCircle className="h-4 w-4 shrink-0" />
+                Confirm & send
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -472,8 +570,12 @@ export default function OrderForm({ templateName, displayedPrice }) {
 function Row({ label, value, highlight }) {
   return (
     <div className="flex items-start justify-between gap-5">
-      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/35 shrink-0 pt-0.5">{label}</p>
-      <p className={`text-sm text-right break-words whitespace-pre-wrap min-w-0 ${highlight ? 'font-semibold text-pink-300' : 'text-white/80'}`}>
+      <p className="type-micro shrink-0 pt-1 text-white/30">{label}</p>
+      <p
+        className={`min-w-0 whitespace-pre-wrap break-words text-right text-[0.875rem] ${
+          highlight ? 'font-semibold text-pink-200' : 'text-white/75'
+        }`}
+      >
         {value}
       </p>
     </div>
