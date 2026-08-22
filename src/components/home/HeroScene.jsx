@@ -198,7 +198,8 @@ export default function HeroScene() {
 
               <RevealText
                 as="h1"
-                className="type-mega mt-5 text-white"
+                className="type-mega settle mt-5 text-white"
+                  data-settle
                 delay={140}
                 lines={[
                   <span key="a" className="block">
@@ -248,27 +249,25 @@ export default function HeroScene() {
                 </Magnetic>
               </div>
 
-              {/* Mobile gets its own crop of the cluster rather than nothing. */}
+              {/* One frame on a phone, not a cropped cluster.
+                  The two-frame version anchored its second card at `-right-6`,
+                  which measured a right edge of 400px inside a 390px viewport at
+                  every phone size — sliced in half, and silently, because
+                  `html` carries `overflow-x: clip` so no scrollbar ever appeared
+                  to give it away. Two cards in ~340px were cramped anyway; one
+                  at full container width is the centrepiece it is meant to be,
+                  and it cannot overflow. */}
               <div
-                className="relative mt-12 h-[210px] sm:h-[270px] lg:hidden"
+                className="relative mx-auto mt-12 w-full max-w-[400px] lg:hidden"
                 data-reveal="rise"
                 style={{ '--reveal-delay': '660ms' }}
               >
-                <div className="absolute left-0 top-3 w-[68%] rotate-[-6deg]">
-                  <PreviewFrame
-                    template={floaters[0].template}
-                    gradient={floaters[0].gradient}
-                    label="for-her"
-                    priority
-                  />
-                </div>
-                <div className="absolute -right-6 bottom-0 w-[54%] rotate-[7deg] opacity-90">
-                  <PreviewFrame
-                    template={floaters[1].template}
-                    gradient={floaters[1].gradient}
-                    label="say-yes"
-                  />
-                </div>
+                <PreviewFrame
+                  template={floaters[0].template}
+                  gradient={floaters[0].gradient}
+                  label="for-her"
+                  priority
+                />
               </div>
             </div>
 
@@ -291,16 +290,12 @@ export default function HeroScene() {
                     }}
                     data-reveal="rise"
                   >
-                    <div className="scroll-tilt-card h-full">
-                      <div className="scroll-tilt-inner">
-                        <PreviewFrame
-                          template={floater.template}
-                          gradient={floater.gradient}
-                          label={['for-her', 'say-yes', 'happy-birthday'][index]}
-                          priority={index < 2}
-                        />
-                      </div>
-                    </div>
+                    <PreviewFrame
+                      template={floater.template}
+                      gradient={floater.gradient}
+                      label={['for-her', 'say-yes', 'happy-birthday'][index]}
+                      priority={index < 2}
+                    />
                   </div>
                 </div>
               ))}

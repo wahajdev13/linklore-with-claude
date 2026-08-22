@@ -11,6 +11,16 @@ import { approach, clamp, subscribe } from '../lib/stage';
  *   --pps  0 → 1   the same, smoothed  (pinned only)
  *   --vel −1 → 1   normalized scroll velocity (pinned only)
  *
+ * There is deliberately no smoothed `--pc`. One briefly existed (`--pcs`) and was
+ * written on every frame with no epsilon guard, which cost a style invalidation
+ * across the whole section subtree on every frame of an idle page — measured at
+ * 1.00 writes/frame with no scroll and no pointer, against the "an idle page does
+ * no style work" rule in index.css. `--pc` is raw, and that is fine for the small
+ * amplitudes it drives: over a section's full travel a 10–30px drift moves well
+ * under a pixel per frame, so there is no jitter to smooth away. Only the pinned
+ * horizontal sequence, where a transform is welded to scroll at full viewport
+ * scale, actually needs the eased `--pps`.
+ *
  * `--pps` and `--vel` are what separate scroll-driven motion that feels authored
  * from motion that feels like a dragged carousel. Binding a transform straight to
  * `--pp` welds it to the wheel: every jitter in the input shows up in the output.
@@ -50,8 +60,6 @@ export default function useScene(ref, { pin = false } = {}) {
     let lastPp = -1;
     let lastPps = -1;
     let lastVel = -2;
-    let smoothP = null;
-    let smoothPc = null;
     let smoothPp = null;
 
     const measure = () => {
@@ -97,16 +105,13 @@ export default function useScene(ref, { pin = false } = {}) {
         el.style.setProperty('--pc', pc.toFixed(4));
       }
 
-      smoothPc = smoothPc === null ? pc : approach(smoothPc, pc, SMOOTH_RATE, dt);
-      el.style.setProperty('--pcs', smoothPc.toFixed(4));
+      if (!pin) return;
 
       const vel = clamp(s.scroll.velocity / VELOCITY_SCALE, -1, 1);
       if (Math.abs(vel - lastVel) > 0.004) {
         lastVel = vel;
         el.style.setProperty('--vel', vel.toFixed(3));
       }
-
-      if (!pin) return;
 
       const span = Math.max(height - vh, 1);
       const pp = clamp((s.scroll.y - top) / span, 0, 1);

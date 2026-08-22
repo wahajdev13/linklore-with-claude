@@ -84,7 +84,8 @@ export default function FaqScene() {
 
               <RevealText
                 as="h2"
-                className="type-major mt-6 text-white"
+                className="type-major settle mt-6 text-white"
+                data-settle
                 lines={['Everything', <span key="b" className="text-white/45">you asked</span>]}
               />
 
@@ -130,7 +131,7 @@ export default function FaqScene() {
                       type="button"
                       onClick={() => setOpen(isOpen ? null : index)}
                       aria-expanded={isOpen}
-                      className="group flex w-full items-start gap-5 py-7 text-left"
+                      className="group flex w-full items-start gap-5 py-5 text-left sm:py-7"
                     >
                       <span
                         className={`type-micro mt-2 shrink-0 tabular-nums transition-colors duration-300 ${

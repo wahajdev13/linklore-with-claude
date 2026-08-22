@@ -97,6 +97,18 @@
   inherits: false;
   initial-value: 0;
 }
+/* `inherits: false` is load-bearing, not tidiness. VoicesWall drifts whole
+   columns by setting `--drift` on the column, and each card inside carries its
+   own `.drift` wrapper. Inheriting would hand every card the column's amplitude
+   on top of the column's own travel — measured as 70px leaking into six nested
+   wrappers, doubling the drift. Not inheriting means a nested `.drift` that sets
+   nothing falls back to the 0px initial value and simply does not move. */
+@property --drift {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @property --tx {
   syntax: "<number>";
   inherits: false;
@@ -388,25 +400,25 @@
 
 /* ─────────────────────────────────── page transition keyframes ─────────── */
 
+/* OPACITY ONLY — never add `transform` here, and never wrap a route in anything
+   that has one.
+   `PageTransition` wraps every route in `.page-enter`, and `animation-fill-mode:
+   both` permanently retains the final keyframe. A `transform` in that keyframe
+   — even `none`, which computes to `matrix(1, 0, 0, 1, 0, 0)` — makes the
+   wrapper a containing block for every `position: fixed` descendant, so they
+   position against the full-height page box instead of the viewport.
+   That shipped, and it broke four things at once: the nav header and the
+   reading-progress rail stopped being fixed at all (measured `top: -scrollY`,
+   i.e. they scrolled away and never came back), and both full-viewport overlays
+   rendered 390x12614 instead of 390x844 — which parked the first-visit currency
+   panel ~5974px down the page behind an 80% scrim, undismissable.
+   The entrance rise is not worth any of that. */
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes page-exit {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -12px, 0);
   }
 }
 
@@ -429,11 +441,6 @@
 }
 
 /* Continuous gentle pulse for the discount badge. */
-@keyframes badge-breathe {
-  0%, 100% { transform: scale(1); }
-  50%       { transform: scale(1.06); }
-}
-
 /* Arrow icon diagonal pop on CTA hover — runs once per hover. */
 @keyframes icon-pop {
   0%   { transform: translate(0, 0); }
@@ -655,14 +662,18 @@
       rgba(255, 255, 255, 0.3),
       transparent
     );
-    transform: skewX(-20deg);
+    /* translateX, not `left`. Animating `left` runs layout for the whole 850ms
+       on every CTA hover — rule 1 at the top of this file. The travel is 340% of
+       the button's width and the sweep is 60% of it, so the same distance is
+       566% of the sweep's own width. */
+    transform: translateX(0) skewX(-20deg);
     pointer-events: none;
-    transition: left 850ms var(--ease-cinema);
+    transition: transform 850ms var(--ease-cinema);
   }
 
   .sheen:hover::after,
   .sheen:focus-visible::after {
-    left: 170%;
+    transform: translateX(566%) skewX(-20deg);
   }
 
   /* Primary action. A *static* shadow, not the infinite box-shadow pulse this
@@ -686,6 +697,24 @@
     z-index: 80;
     pointer-events: none;
     will-change: transform;
+  }
+
+  /* A coarse pointer never receives a transform: CursorAura returns before it
+     subscribes to the stage, so both anchors stay at their static 0,0 — and the
+     children centre themselves on that anchor. Measured at 390x844 with
+     animations on: 310x310px of the 620px glow and a 13px arc of the 26px ring
+     (opacity 0.45) sat in the top-left corner above all content, plus two
+     permanent compositor layers for motion that never happens.
+     .
+     This was invisible until now only because the reduced-motion block also
+     hides `.aura` — exactly the failure shape that is only reachable with
+     animations ON. The value list is the precise complement of the JS gate's
+     `(pointer: fine)`, so a hybrid laptop with a touchscreen (primary pointer
+     fine) still gets the aura, and the two gates cannot drift apart. */
+  @media (pointer: coarse), (pointer: none) {
+    .aura {
+      display: none;
+    }
   }
 
   /* Fixed box, scaled by transform. Transitioning width/height would run layout
@@ -718,6 +747,30 @@
   .aura[data-state="label"] .aura__label {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* A horizontal scroll rail whose overflowing edge fades out, so a chip cut off
+     at the boundary reads as more-to-scroll rather than as a layout bug. The mask
+     is static — nothing here animates. */
+  .rail-fade {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 1.25rem,
+      #000 calc(100% - 2rem),
+      transparent 100%
+    );
+  }
+
+  @media (min-width: 640px) {
+    .rail-fade {
+      mask-image: linear-gradient(
+        to right,
+        #000 0,
+        #000 calc(100% - 2rem),
+        transparent 100%
+      );
+    }
   }
 
   .no-scrollbar {
@@ -899,11 +952,6 @@
     animation: badge-pop 480ms var(--ease-cinema) both;
   }
 
-  /* Breathing badge — used on discount pills. */
-  .anim-badge-breathe {
-    animation: badge-breathe 2.8s ease-in-out infinite;
-  }
-
   /* ── Card glow-trace ── */
   /* A horizontal light sweep across the top edge of a card on hover.
      The pseudo-element is positioned inside the card (overflow: hidden),
@@ -939,28 +987,28 @@
   }
 
   /* ── Text shimmer hover ── */
-  /* Sweeping highlight across a text element on hover.
-     Only background-position changes — zero repaint cost. */
+  /* Only `background-position` animates, so there is no repaint cost. The
+     transparent fill is scoped to :hover: applied unconditionally it replaced the
+     wordmark's own gradient with a washed-out grey at rest, and the `*:hover >`
+     selector it used fired from any hovered ancestor. */
   .text-shimmer-hover {
+    transition: color 300ms ease;
+  }
+
+  .text-shimmer-hover:hover {
     background-image: linear-gradient(
       120deg,
-      rgba(255,255,255,0.45) 0%,
-      rgba(255,255,255,0.45) 40%,
-      rgba(236,72,153,0.9)  50%,
-      rgba(255,255,255,0.45) 60%,
-      rgba(255,255,255,0.45) 100%
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0.45) 40%,
+      rgba(236, 72, 153, 0.9) 50%,
+      rgba(255, 255, 255, 0.45) 60%,
+      rgba(255, 255, 255, 0.45) 100%
     );
     background-size: 300% auto;
-    background-position: -200% center;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    transition: background-position 600ms var(--ease-cinema), color 300ms ease;
-  }
-
-  .text-shimmer-hover:hover,
-  *:hover > .text-shimmer-hover {
-    background-position: 200% center;
+    animation: text-shimmer 900ms var(--ease-cinema);
   }
 
   /* ── Sparkle ping ── */
@@ -988,18 +1036,19 @@
   /* ── Hover lift with depth shadow ── */
   /* Stronger than the default hover on TemplateCard — a deeper shadow and a
      slightly greater rise. Applied as an opt-in class. */
+  /* Transform only. Transitioning `box-shadow` repaints the whole card every
+     frame of the hover — rule 1 at the top of this file — so the shadow is
+     static and always present, and only the lift animates. Same reasoning as
+     `.cta-glow`, which replaced an infinite animated halo. */
   .card-lift {
-    transition:
-      transform 500ms var(--ease-cinema),
-      box-shadow 500ms var(--ease-cinema);
+    box-shadow:
+      0 20px 48px -24px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: transform 500ms var(--ease-cinema);
   }
 
   .card-lift:hover {
     transform: translate3d(0, -6px, 0);
-    box-shadow:
-      0 36px 80px -28px rgba(236, 72, 153, 0.55),
-      0 16px 32px -12px rgba(0, 0, 0, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   /* ── Stagger helpers ── */
@@ -1059,32 +1108,120 @@
     opacity: 1;
   }
 
-  /* ── Premium Scroll-Driven Animations ── */
-  
-  /* Applies a 3D tilt based on vertical scroll position (--pcs) and velocity (--vel).
-     Designed to wrap the animated element so it doesn't conflict with hover transforms. */
-  .scroll-tilt-card {
-    perspective: 1200px;
-    height: 100%;
+  /* ───────────────────────────── headline settle ── */
+
+  /* A headline arrives slightly condensed and light, then opens up and firms as
+     it reaches the middle of the screen — felt rather than seen. Toggled by
+     useSettleRoot; requires the Sora variable axis (index.html) or the weight
+     snaps between static faces instead of interpolating.
+     .
+     Threshold-driven, NOT scroll-linked, and that is the whole design. Both
+     `letter-spacing` and `font-weight` change glyph advance widths, so binding
+     them to scroll progress would run layout on the text — and re-run
+     `text-wrap: balance` on every h1–h4 — on every frame. That is a worse cost
+     than the properties banned at the top of this file. A transition runs layout
+     only for its own duration, twice per pass, which is the same bargain the
+     620ms entrance reveals already make.
+     .
+     The SETTLED state is the plain type-scale value, and the unsettled state is
+     strictly *narrower* (tighter tracking, lighter weight). That direction is
+     load-bearing: a state wider than the type scale could push a balanced line
+     break or wrap inside `.rt__line`'s clipped block, so the headline would
+     reflow mid-transition. Nothing here is ever wider than the design. */
+  .settle {
+    transition:
+      letter-spacing 700ms var(--ease-cinema),
+      font-weight 700ms var(--ease-cinema);
   }
 
-  .scroll-tilt-inner {
-    height: 100%;
-    transform-style: preserve-3d;
-    /* --pcs: 1 at top, -1 at bottom. Tilts back when entering, forward when leaving.
-       --vel: Adds a dynamic sway based on scroll speed. */
-    transform: rotateX(calc(var(--pcs, 0) * -12deg + var(--vel, 0) * -10deg))
-               rotateY(calc(var(--vel, 0) * 6deg))
-               translate3d(0, calc(var(--vel, 0) * 35px), 0)
-               scale(calc(1 - abs(var(--vel, 0)) * 0.05));
-    /* Uses rAF variables, so no CSS transition is needed for the scroll itself. */
+  .type-mega.settle {
+    letter-spacing: -0.057em;
+    font-weight: 600;
   }
 
-  /* Parallax wrapper for images inside cards. Moves opposite to scroll direction. */
-  .scroll-parallax-wrapper {
+  .type-mega.settle.is-settled {
+    letter-spacing: -0.045em;
+    font-weight: 700;
+  }
+
+  .type-major.settle {
+    letter-spacing: -0.047em;
+    font-weight: 600;
+  }
+
+  .type-major.settle.is-settled {
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+
+  /* ───────────────────────── hover-revealed control ── */
+
+  /* A secondary control that fades in when its card is hovered.
+     A coarse pointer has no hover state at all, so on a phone a hover-only
+     control is not subtle — it is absent. The catalog's Preview button measured
+     `opacity: 0` on every touch viewport, making the takeover unreachable. Under
+     `hover: none` the control is simply present. */
+  .hover-reveal {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+    transition:
+      opacity 500ms var(--ease-cinema),
+      transform 500ms var(--ease-cinema);
+  }
+
+  .group:hover .hover-reveal,
+  .hover-reveal:focus-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (hover: none) {
+    .hover-reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ─────────────────────────── scroll depth drift ── */
+
+  /* Cards lag the scroll by DIFFERENT amounts, which is the whole effect: a set
+     of elements moving at one rate reads as a single rigid plane, and a set
+     moving at different rates reads as depth.
+     .
+     The rate is per-element (`--drift`), never a per-element *phase* offset.
+     `(var(--pc) - i * k) * var(--drift)` looks like differentiation but is not:
+     it gives every card an identical slope and a constant vertical offset that
+     is present at every scroll position — including when the section is centred
+     and actually being read. StatsRibbon's four-up row would sit on four
+     permanently different baselines. Amplitude differentiation instead means all
+     cards are exactly aligned at `--pc: 0` and separate only while in motion.
+     .
+     `--pc` is raw rather than smoothed on purpose — see the note in useScene.js.
+     Amplitudes stay under ~32px so a grid row never reads as broken alignment;
+     the visible range while reading is roughly `--pc` ∈ [-0.5, 0.5], so real
+     offsets are about half these values.
+     .
+     Must sit on its own element: not on the `[data-reveal]` node, whose
+     `[data-reveal].is-in { transform: none }` is more specific and would kill the
+     drift outright, and not on a `.card-lift` node, whose 500ms transform
+     transition would restart on every frame.
+     .
+     Transform only — no `height`. The class it replaced carried `height: 100%`,
+     which the cards silently depended on for equal heights in a grid row; that is
+     now an explicit `h-full` at each call site, so `.drift` can also wrap a flex
+     column (VoicesWall) without forcing a height onto it. */
+  .drift {
+    transform: translate3d(0, calc(var(--pc, 0) * var(--drift, 0px)), 0);
+  }
+
+  /* Image parallax inside a card frame. The wrapper overhangs its container so
+     no edge is ever exposed: overhang is 10% per side and travel is 5% of the
+     wrapper's own height (= 6% of the container), leaving ~4% of margin at the
+     extremes. Keep travel comfortably under the inset if either is retuned. */
+  .drift-media {
     position: absolute;
-    inset: -15%; /* Expand so the edges don't show when translating */
-    transform: translate3d(0, calc(var(--pcs, 0) * 12%), 0);
+    inset: -10%;
+    transform: translate3d(0, calc(var(--pc, 0) * 5%), 0);
   }
 
   .skeleton {
@@ -1321,7 +1458,6 @@
   /* New animation classes: resolve immediately for reduced-motion users. */
   .page-enter,
   .anim-badge-pop,
-  .anim-badge-breathe,
   .card-glow-trace::before,
   .sparkle-ping {
     animation: none !important;
@@ -1340,9 +1476,21 @@
     transition: none !important;
   }
 
-  .scroll-tilt-inner,
-  .scroll-parallax-wrapper {
+  .drift,
+  .drift-media {
     transform: none !important;
+  }
+
+  /* Resolve the headline settle to its final state — which is the plain type
+     scale, so reduced motion gets exactly the designed typography. */
+  .type-mega.settle {
+    letter-spacing: -0.045em !important;
+    font-weight: 700 !important;
+  }
+
+  .type-major.settle {
+    letter-spacing: -0.035em !important;
+    font-weight: 700 !important;
   }
 
   [data-reveal],

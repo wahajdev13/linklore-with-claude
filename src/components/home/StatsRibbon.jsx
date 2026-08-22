@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import driftPx from '../../lib/drift';
 import Scene from '../fx/Scene';
 
 const STATS = [
@@ -106,12 +107,22 @@ export default function StatsRibbon() {
 
         <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
           {STATS.map((stat, index) => (
-            <div className="scroll-tilt-card" key={stat.label} data-reveal="rise" style={{ '--reveal-delay': `${index * 120}ms` }}>
-              <div className="scroll-tilt-inner">
-                <div
-                  className="card-glow-trace rounded-2xl p-1 transition-[opacity] duration-300 h-full"
-                >
-                  <p className="text-[clamp(2.75rem,6vw,4.5rem)] font-semibold leading-none tracking-[-0.04em] text-white">
+            <div
+              key={stat.label}
+              data-reveal="rise"
+              style={{ '--reveal-delay': `${index * 120}ms` }}
+            >
+              <div className="drift h-full" style={{ '--drift': driftPx(index) }}>
+                <div className="card-glow-trace h-full rounded-2xl p-1 transition-[opacity] duration-300">
+                  {/* Two clamps, split at the same place the grid is. `1,500+` in
+                      tabular-nums is ~3.3× the font size wide, so the old 2.75rem
+                      floor rendered 145px into a 116px column at 320 — the second
+                      column's number ran past the viewport edge. Below `sm` the
+                      number scales with the viewport and tops out at the original
+                      size; from `sm` up the clamp is untouched, because raising the
+                      `vw` coefficient instead would overflow the four-up desktop
+                      row (a 72px numeral needs 238px in a 226px cell at 1024). */}
+                  <p className="text-[clamp(2rem,9vw,2.75rem)] font-semibold leading-none tracking-[-0.04em] text-white sm:text-[clamp(2.75rem,6vw,4.5rem)]">
                     <span className="ink-gradient">
                       <CountUp end={stat.value} suffix={stat.suffix} />
                     </span>

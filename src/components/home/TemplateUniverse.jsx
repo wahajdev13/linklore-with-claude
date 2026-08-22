@@ -194,7 +194,8 @@ export default function TemplateUniverse() {
                 001 — The gallery
               </p>
               <h2
-                className="type-major mt-5 text-white"
+                className="type-major settle mt-5 text-white"
+              data-settle
                 data-reveal="mask"
                 style={{ '--reveal-delay': '90ms' }}
               >
@@ -255,7 +256,7 @@ export default function TemplateUniverse() {
             <p className="type-micro shrink-0 text-white/25 sm:w-[5.5rem]">
               Occasion
             </p>
-            <div className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar rail-fade flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
               {CATEGORIES.map((option) => (
                 <Chip
                   key={option}
@@ -272,7 +273,7 @@ export default function TemplateUniverse() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-x-4">
             <p className="type-micro shrink-0 text-white/25 sm:w-[5.5rem]">Price</p>
-            <div className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar rail-fade flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
               {PRICE_RANGES.map((option) => (
                 <Chip
                   key={option}

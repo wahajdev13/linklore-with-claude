@@ -4,6 +4,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react';
 import useCurrencyPricing from '../hooks/useCurrencyPricing';
 import useGoToCategory from '../hooks/useGoToCategory';
 import useGoToSection from '../hooks/useGoToSection';
+import useScrollLock from '../hooks/useScrollLock';
 import { subscribe } from '../lib/stage';
 
 const NAV_ITEMS = [
@@ -30,6 +31,7 @@ export default function Navbar() {
   const activeSection = location.pathname === '/' ? spySection : '';
 
   const currencyMenuRef = useRef(null);
+  const menuOverlayRef = useRef(null);
   const railRef = useRef(null);
   const scrolledRef = useRef(false);
 
@@ -114,14 +116,8 @@ export default function Navbar() {
     return () => observer.disconnect();
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!isMenuOpen) return undefined;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [isMenuOpen]);
+  useScrollLock(isMenuOpen);
+  useScrollLock(showCurrencyPrompt);
 
   const handleNav = (sectionId) => {
     goToSection(sectionId);
@@ -149,12 +145,13 @@ export default function Navbar() {
 
       {/* ── First-visit currency choice ── */}
       {showCurrencyPrompt && (
-        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-[#04040a]/80 px-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[75] overflow-y-auto overscroll-contain bg-[#04040a]/80 px-4 py-6 backdrop-blur-md">
+          <div className="flex min-h-full items-center justify-center">
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Choose your currency"
-            className="glass glass-blur relative w-full max-w-md overflow-hidden rounded-[28px] p-7"
+            className="glass glass-blur relative w-full max-w-md overflow-hidden rounded-[28px] p-6 sm:p-7"
           >
             <div
               aria-hidden="true"
@@ -214,6 +211,7 @@ export default function Navbar() {
                 Continue in USD
               </button>
             </div>
+          </div>
           </div>
         </div>
       )}
@@ -316,7 +314,7 @@ export default function Navbar() {
                       role="menuitem"
                       onClick={() => handleCurrency(option.countryCode)}
                       disabled={isUpdatingCurrency}
-                      className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left transition-colors duration-300 disabled:cursor-wait ${
+                      className={`flex min-h-11 w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left transition-colors duration-300 disabled:cursor-wait ${
                         isActive
                           ? 'bg-[linear-gradient(135deg,rgba(236,72,153,0.16),rgba(139,92,246,0.12))] text-white'
                           : 'text-white/55 hover:bg-white/[0.05] hover:text-white'
@@ -346,7 +344,7 @@ export default function Navbar() {
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open menu"
               aria-expanded={isMenuOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.09] bg-white/[0.03] text-white/70 transition-colors duration-300 hover:text-white md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.09] bg-white/[0.03] text-white/70 transition-colors duration-300 hover:text-white md:hidden"
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
@@ -359,11 +357,12 @@ export default function Navbar() {
           backdrop leaves the panel furniture painted over the page. `inert`
           keeps the hidden panel out of the tab order. */}
       <div
+        ref={menuOverlayRef}
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
         inert={!isMenuOpen}
-        className={`fixed inset-0 z-[70] transition-opacity duration-500 md:hidden ${
+        className={`fixed inset-0 z-[70] overscroll-contain transition-opacity duration-500 md:hidden ${
           isMenuOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
@@ -374,7 +373,7 @@ export default function Navbar() {
           onClick={() => setIsMenuOpen(false)}
         />
 
-        <div className="relative flex h-full flex-col px-6 pb-10 pt-6">
+        <div className="relative flex h-full flex-col overflow-y-auto overscroll-contain px-6 pb-10 pt-6">
           <div className="flex items-center justify-between">
             <span className="brand-mark text-xl font-bold">LinkLore</span>
             <button

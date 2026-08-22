@@ -28,7 +28,7 @@ function NavButton({ children, ...rest }) {
   return (
     <button
       type="button"
-      className="footer-link w-fit text-left text-[0.875rem] text-white/45 transition-colors duration-300 hover:text-pink-300"
+      className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
       {...rest}
     >
       {children}
@@ -48,9 +48,9 @@ export default function SiteFooter({ className = '' }) {
     <footer className={`relative mx-auto max-w-[1480px] px-6 pb-10 xl:px-10 ${className}`}>
       <div className="hairline" />
 
-      <div className="grid grid-cols-1 gap-12 py-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <p className="brand-mark text-shimmer-hover text-2xl font-bold tracking-tight">LinkLore</p>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-9 py-11 sm:gap-x-8 sm:gap-y-12 sm:py-14 lg:grid-cols-4">
+        <div className="col-span-2 lg:col-span-1">
+          <p className="brand-mark text-2xl font-bold tracking-tight">LinkLore</p>
           <p className="mt-5 max-w-xs text-[0.875rem] leading-7 text-white/45">
             We started LinkLore to turn ordinary moments into unforgettable digital
             gifts — because some memories deserve more than a text message.
@@ -61,13 +61,13 @@ export default function SiteFooter({ className = '' }) {
         </div>
 
         <div>
-          <p className="type-micro mb-6 text-white/30">Quick links</p>
-          <div className="flex flex-col gap-3.5">
+          <p className="type-micro mb-3 text-white/30 sm:mb-6">Quick links</p>
+          <div className="flex flex-col gap-1 sm:gap-3.5">
             <NavButton onClick={() => goToSection('home')}>Home</NavButton>
             <NavButton onClick={() => goToSection('templates')}>Templates</NavButton>
             <Link
               to="/about"
-              className="footer-link w-fit text-[0.875rem] text-white/45 transition-colors duration-300 hover:text-pink-300"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               About
             </Link>
@@ -79,8 +79,8 @@ export default function SiteFooter({ className = '' }) {
         </div>
 
         <div>
-          <p className="type-micro mb-6 text-white/30">Browse by occasion</p>
-          <div className="flex flex-col gap-3.5">
+          <p className="type-micro mb-3 text-white/30 sm:mb-6">Browse by occasion</p>
+          <div className="flex flex-col gap-1 sm:gap-3.5">
             {OCCASIONS.map((occasion) => (
               <NavButton key={occasion} onClick={() => goToCategory(occasion)}>
                 {occasion}
@@ -89,14 +89,14 @@ export default function SiteFooter({ className = '' }) {
           </div>
         </div>
 
-        <div>
-          <p className="type-micro mb-6 text-white/30">Get in touch</p>
-          <div className="flex flex-col gap-3.5">
+        <div className="col-span-2 sm:col-span-1">
+          <p className="type-micro mb-3 text-white/30 sm:mb-6">Get in touch</p>
+          <div className="flex flex-col gap-1 sm:gap-3.5">
             <a
               href="https://wa.me/923012895948"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link flex w-fit items-center gap-2 text-[0.875rem] text-white/45 transition-colors duration-300 hover:text-pink-300"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               <MessageCircle size={15} />
               +92 301 2895948
@@ -105,7 +105,7 @@ export default function SiteFooter({ className = '' }) {
               href="https://www.instagram.com/wahajdev13/"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link flex w-fit items-center gap-2 text-[0.875rem] text-white/45 transition-colors duration-300 hover:text-pink-300"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               <InstagramIcon />
               @wahajdev13
@@ -114,7 +114,7 @@ export default function SiteFooter({ className = '' }) {
               href="https://wa.me/923012895948?text=Hi%2C%20I%20have%20a%20question%20about%20refunds"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link w-fit text-left text-[0.875rem] text-white/45 transition-colors duration-300 hover:text-pink-300"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               Refunds &amp; changes
             </a>

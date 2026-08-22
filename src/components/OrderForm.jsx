@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Check, FileText, MessageCircle } from 'lucide-react';
 import { db } from '../firebase';
+import useScrollLock from '../hooks/useScrollLock';
 
 const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
 
@@ -42,13 +43,14 @@ export default function OrderForm({ templateName, displayedPrice }) {
       if (e.key === 'Escape') setShowConfirm(false);
     };
     document.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
     };
   }, [showConfirm]);
+
+  // `body { overflow: hidden }` alone did nothing here: the page scrolled 600px
+  // behind the open review dialog. See the hook for why.
+  useScrollLock(showConfirm);
 
   const validate = () => {
     const e = {};

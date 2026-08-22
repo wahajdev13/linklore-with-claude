@@ -79,13 +79,28 @@ export default function FeaturedShowcase() {
       id="featured"
       focusRef={frameRef}
       air={{ density: 1.45, hue: 316, speed: 0.85, link: 0.95, glow: 1.4, sway: 0.3 }}
-      className="pin-scene relative isolate h-[118vh] lg:h-[160vh]"
+      className="pin-scene relative isolate sm:h-[118vh] lg:h-[160vh]"
       pin
       aria-label="Featured story"
     >
+      {/* The pin starts at `sm`, for the same reason `HeroScene`'s starts at `lg`:
+          a fixed 100svh box with `overflow: hidden` clips anything taller, and
+          because it is also `items-center` the excess is cut off the top *and* the
+          bottom with no way to scroll to it. Below `sm` the metadata block sits
+          outside the frame (see the note on it further down), which is ~215px the
+          frame's height cap does not know about — so the section needs 639px at
+          320, 653 at 360 and 672 at 390, and it measured 35px clipped at 320x568
+          and 6px at 360x640. There is no viewport height that fixes it, because
+          the requirement grows with width faster than any threshold could track,
+          and shrinking the frame enough to fit would leave a 158px-wide preview as
+          the centrepiece. From `sm` up the metadata moves inside the frame and the
+          height-aware width cap does its job — 736x414 measured 321px of content
+          in 414px of viewport. Only the motion stands down; every element stays.
+          `.pin-scene` and `.pin-viewport` must remain on both nodes regardless —
+          the reduced-motion block collapses the pin through them. */}
       <div
         ref={stageRef}
-        className="pin-viewport sticky top-0 flex h-[100svh] items-center overflow-hidden pt-[var(--nav-h)]"
+        className="pin-viewport flex items-center overflow-hidden pt-[var(--nav-h)] sm:sticky sm:top-0 sm:h-[100svh]"
       >
         <Atmosphere
           vignette
@@ -270,9 +285,10 @@ export default function FeaturedShowcase() {
                     aria-selected={index === active}
                     aria-label={template.title}
                     onClick={() => setActive(index)}
-                    // The visible dot stays a 6px bar; the padding gives it a
-                    // 44px-tall hit area so it is tappable on a phone.
-                    className="group flex h-11 items-center px-1"
+                    // The visible dot stays a 6px bar; the padding is what makes
+                    // it tappable — 44px in BOTH directions. Height alone left it
+                    // 14px wide, which is not a target.
+                    className="group flex h-11 items-center px-5"
                   >
                     <span
                       aria-hidden="true"

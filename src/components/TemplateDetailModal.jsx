@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Clock3, MessageCircle, Sparkles, X } from 'lucide-react';
 import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
 import { getYouTubeEmbedUrl } from '../utils/video';
+import useScrollLock from '../hooks/useScrollLock';
 
 const PERKS = [
   { icon: Clock3, label: 'Delivered in 1–2 days' },
@@ -44,18 +45,20 @@ export default function TemplateDetailModal({
       if (event.key === 'Escape') onClose();
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
       if (restoreRef.current instanceof HTMLElement) {
         restoreRef.current.focus();
       }
     };
   }, [isOpen, onClose]);
+
+  // Locking scroll needs more than `body { overflow: hidden }` here — see the
+  // hook. Without it the page drifted 113px behind this takeover, so closing it
+  // returned the visitor somewhere they had not been.
+  useScrollLock(isOpen);
 
   if (!template) return null;
 

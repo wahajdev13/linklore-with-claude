@@ -204,7 +204,7 @@ function Artifact({ index, images }) {
           </Chrome>
         </div>
 
-        <div className="glass absolute -bottom-7 -left-8 w-[72%] space-y-3 rounded-2xl p-4">
+        <div className="glass absolute -bottom-7 -left-4 w-[72%] space-y-3 rounded-2xl p-4 sm:-left-8">
           <div>
             <p className="type-micro mb-1.5 text-white/30">Their name</p>
             <p className="type-editorial text-xl text-white">
@@ -240,7 +240,7 @@ function Artifact({ index, images }) {
         </Chrome>
       </div>
 
-      <div className="absolute -bottom-6 -left-7 w-[82%] rounded-2xl rounded-bl-md border border-emerald-400/25 bg-emerald-500/[0.14] p-4">
+      <div className="absolute -bottom-6 -left-3 w-[82%] rounded-2xl rounded-bl-md border border-emerald-400/25 bg-emerald-500/[0.14] p-4 sm:-left-7">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/25">
             <Check className="h-3.5 w-3.5 text-emerald-300" />
@@ -446,7 +446,7 @@ export default function ProcessSequence() {
             Three steps, one link.
           </h2>
 
-          <div className="mt-12 space-y-14 md:mt-20 md:space-y-28">
+          <div className="mt-10 space-y-12 md:mt-20 md:space-y-28">
             {STEPS.map((item, index) => (
               <div
                 key={item.number}
@@ -459,9 +459,11 @@ export default function ProcessSequence() {
                 <StepCopy step={item} />
 
                 {/* `ml-8` keeps the artifact's deliberately-overhanging props
-                    (the customise card at -left-8, the delivery bubble at
-                    -left-7) on screen. Flush to the container they hung off the
-                    left edge of the page. */}
+                    (the customise card, the delivery bubble) on screen. Flush to
+                    the container they hung off the left edge of the page. Their
+                    overhang also shrinks below `sm`: at 320 the artifact is
+                    already flush with the 24px gutter, so the full -left-8/-7
+                    punched 8px and 4px past the viewport edge. */}
                 <div className="mx-auto w-full max-w-[300px] sm:max-w-[380px] md:mx-0 md:ml-8 md:max-w-[420px] md:justify-self-end">
                   <Artifact index={index} images={images} />
                 </div>

@@ -81,7 +81,8 @@ export default function PersonalizationStudio() {
             </p>
 
             <h2
-              className="type-major mt-6 text-white"
+              className="type-major settle mt-6 text-white"
+              data-settle
               data-reveal="mask"
               style={{ '--reveal-delay': '120ms' }}
             >
@@ -229,7 +230,19 @@ export default function PersonalizationStudio() {
                     </span>
                   </div>
 
-                  <div className="relative aspect-[16/11] overflow-hidden">
+                  {/* The 16:11 ratio is a cap, not a floor: it gives the box a
+                      definite height and anything taller is simply clipped by the
+                      `overflow-hidden` next to it. At 320 the copy, the chapter
+                      list and the photo slots need 257px inside a 186px box, so
+                      the slots and half the chapters were cut off — and because
+                      the ratio is width-driven, no amount of viewport height
+                      helped. `min-h-fit` does not repair it (Chrome resolves
+                      `min-height: fit-content` to nothing in the block axis, and
+                      it measured the same 71px clipped), so the ratio is scoped to
+                      the widths where the content actually fits inside it: from
+                      `sm` up, where the narrowest case still leaves ~100px spare.
+                      Below that the box takes its height from its content. */}
+                  <div className="relative overflow-hidden sm:aspect-[16/11]">
                     {image ? (
                       <img
                         src={image}
@@ -294,7 +307,15 @@ export default function PersonalizationStudio() {
                           {[0, 1, 2, 3, 4].map((slot) => (
                             <span
                               key={slot}
-                              className="h-12 w-12 rounded-xl border border-white/10 sm:h-14 sm:w-14"
+                              // `aspect-square`, not a paired `h-*`. Five fixed
+                              // widths plus the gaps need 280px and there are only
+                              // 224px inside the padding at 320, so as flex items
+                              // they shrink — a fixed height then stayed put and
+                              // the photo slots rendered as 36x48 rectangles.
+                              // Deriving height from the used width keeps them
+                              // square at every size, and changes nothing at 390+
+                              // where they already fit.
+                              className="aspect-square w-12 rounded-xl border border-white/10 sm:w-14"
                               style={{
                                 background: `linear-gradient(140deg, ${palette.from}30, ${palette.to}20)`,
                               }}

@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import Atmosphere from '../fx/Atmosphere';
 import RevealText from '../fx/RevealText';
+import driftPx from '../../lib/drift';
 import Scene from '../fx/Scene';
 
 // PLACEHOLDER DATA - replace with real customer testimonials
@@ -91,7 +92,10 @@ const OCCASION_GRADIENT = {
   Memories: 'from-purple-500 to-indigo-600',
 };
 
-/** Each column drifts at its own rate as the section crosses the viewport. */
+/** Each column drifts at its own rate as the section crosses the viewport — the
+ *  same per-element amplitude idea as `src/lib/drift.js`, at column granularity.
+ *  Fed to `.drift` as `--drift`; it must not go back into an inline `transform`,
+ *  which would put it out of reach of the reduced-motion block. */
 const COLUMN_DRIFT = [70, -90, 45];
 const COLUMN_TILT = ['rotate-[-1.2deg]', 'rotate-[0.8deg]', 'rotate-[-0.6deg]'];
 
@@ -120,15 +124,23 @@ function Stars({ rating }) {
   );
 }
 
-function VoiceCard({ testimonial }) {
+/**
+ * `driftIndex` opts a card into its own scroll drift. The desktop layout drifts
+ * whole columns instead, so cards there pass nothing — compounding a per-card
+ * drift inside an already-drifting column would double the travel.
+ */
+function VoiceCard({ testimonial, driftIndex = null }) {
   const gradient =
     OCCASION_GRADIENT[testimonial.occasion] ?? 'from-pink-500 to-purple-600';
 
   return (
-    <div className="scroll-tilt-card h-full" data-reveal="rise">
-      <div className="scroll-tilt-inner">
+    <div className="h-full" data-reveal="rise">
+      <div
+        className="drift h-full"
+        style={driftIndex === null ? undefined : { '--drift': driftPx(driftIndex) }}
+      >
         <article
-          className="glass card-glow-trace glass-pulse group relative h-full overflow-hidden rounded-[24px] p-7 transition-[border-color,transform,box-shadow] duration-500 hover:border-pink-400/30 card-lift"
+          className="glass card-glow-trace glass-pulse group relative h-full overflow-hidden rounded-[24px] p-7 transition-[border-color,transform] duration-500 hover:border-pink-400/30 card-lift"
         >
           <span
             aria-hidden="true"
@@ -152,7 +164,7 @@ function VoiceCard({ testimonial }) {
       <footer className="relative mt-6 flex items-center gap-3 border-t border-white/[0.08] pt-5">
         <div
           aria-hidden="true"
-          className={`anim-badge-breathe flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} text-[12px] font-bold text-white`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} text-[12px] font-bold text-white`}
         >
           {getInitials(testimonial.name)}
         </div>
@@ -245,14 +257,12 @@ export default function VoicesWall() {
         </div>
 
         {/* ── Desktop: three columns drifting against each other ── */}
-        <div className="mt-24 hidden gap-7 lg:grid lg:grid-cols-3">
+        <div className="mt-20 hidden gap-7 lg:grid lg:grid-cols-3">
           {columns.map((column, columnIndex) => (
             <div
               key={columnIndex}
-              className={`flex flex-col gap-7 ${COLUMN_TILT[columnIndex]}`}
-              style={{
-                transform: `translate3d(0, calc(var(--pc, 0) * ${COLUMN_DRIFT[columnIndex]}px), 0)`,
-              }}
+              className={`drift flex flex-col gap-7 ${COLUMN_TILT[columnIndex]}`}
+              style={{ '--drift': `${COLUMN_DRIFT[columnIndex]}px` }}
             >
               {column.map((testimonial) => (
                 <VoiceCard key={testimonial.name} testimonial={testimonial} />
@@ -262,9 +272,13 @@ export default function VoicesWall() {
         </div>
 
         {/* ── Mobile: a shorter, calmer stack ── */}
-        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:hidden">
-          {TESTIMONIALS.slice(0, 4).map((testimonial) => (
-            <VoiceCard key={testimonial.name} testimonial={testimonial} />
+        <div className="mt-10 grid gap-6 sm:mt-16 sm:grid-cols-2 lg:hidden">
+          {TESTIMONIALS.slice(0, 4).map((testimonial, index) => (
+            <VoiceCard
+              key={testimonial.name}
+              testimonial={testimonial}
+              driftIndex={index}
+            />
           ))}
         </div>
       </div>

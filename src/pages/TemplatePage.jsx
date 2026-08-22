@@ -192,7 +192,7 @@ export default function TemplatePage() {
                 state: { scrollToCategory: template.category || 'All' },
               })
             }
-            className="type-micro flex items-center gap-2 text-white/35 transition-colors duration-300 hover:text-white/70"
+            className="type-micro -ml-1 flex min-h-11 items-center gap-2 px-1 text-white/35 transition-colors duration-300 hover:text-white/70"
             data-reveal="rise"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ export default function TemplatePage() {
                     state: { scrollToCategory: template.category || 'All' },
                   })
                 }
-                className="type-micro text-white/40 transition-colors duration-300 hover:text-pink-200"
+                className="type-micro -ml-1 inline-flex min-h-11 items-center px-1 text-white/40 transition-colors duration-300 hover:text-pink-200"
               >
                 See the whole gallery
               </button>
