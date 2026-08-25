@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import driftPx from '../../lib/drift';
+import { primeStage, stage, subscribe } from '../../lib/stage';
 import Scene from '../fx/Scene';
 
 const STATS = [
@@ -10,47 +11,69 @@ const STATS = [
 ];
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const COUNT_S = 1.8;
 
+/**
+ * A number that counts up once, when it first comes on screen.
+ *
+ * The count is written straight to the DOM node and driven off the shared stage
+ * loop. It used to be React state advanced by the component's own
+ * `requestAnimationFrame` — four of them, one per stat, all firing at the moment
+ * the section scrolls into view, which is the busiest frame the page has. That
+ * was four extra rAF callbacks and four React re-renders *per frame* for 1.8s,
+ * on top of the stage loop and the particle canvas. CLAUDE.md is explicit that a
+ * component-level rAF loop is not allowed here, and it also explains why the
+ * re-render is worse than it looks: a React render between frames leaves the
+ * tree dirty, and the stage's throttled focus rect read is the next thing to
+ * call `getBoundingClientRect()`.
+ *
+ * Two smaller costs went with it. `{value.toLocaleString()}` changes string
+ * length as it climbs ("1" → "12" → "1,043"), so the numeral reflowed its
+ * paragraph and its grid cell every frame at up to 72px type — and it sits
+ * inside `.ink-gradient`, which is `background-clip: text` over a gradient, so
+ * each of those frames re-rasterized the glyphs as a mask. `min-w-[Nch]` now
+ * reserves the final width up front, so the text box never changes size.
+ *
+ * Low tier skips the animation entirely and shows the final number: a phone that
+ * qualifies as low tier is already spending its frame budget on the field.
+ */
 function CountUp({ end, suffix }) {
   const ref = useRef(null);
   const [done, setDone] = useState(false);
-  // Reduced motion gets the final number immediately, decided at init so no
-  // effect has to correct state after the first paint.
-  const [value, setValue] = useState(() =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? end
-      : 0
-  );
+
+  // Reduced motion and low tier both get the final number immediately, decided
+  // at init so no effect has to correct state after the first paint.
+  const [immediate] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    primeStage();
+    return stage.quality !== 'high';
+  });
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return undefined;
+    if (!node || immediate) return undefined;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return undefined;
-    }
+    let unsubscribe = null;
+    let elapsed = 0;
 
-    let rafId;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
+        observer.disconnect();
 
-        const duration = 1800;
-        const startTime = performance.now();
+        unsubscribe = subscribe((s, dt) => {
+          elapsed += dt;
+          const progress = Math.min(elapsed / COUNT_S, 1);
+          const value = Math.round(easeOutCubic(progress) * end);
+          node.textContent = value.toLocaleString() + suffix;
 
-        const tick = (now) => {
-          const progress = Math.min((now - startTime) / duration, 1);
-          setValue(Math.round(easeOutCubic(progress) * end));
-          if (progress < 1) {
-            rafId = requestAnimationFrame(tick);
-          } else {
+          if (progress >= 1) {
+            unsubscribe?.();
+            unsubscribe = null;
             setDone(true);
           }
-        };
-
-        rafId = requestAnimationFrame(tick);
-        observer.disconnect();
+        });
       },
       { threshold: 0.5 }
     );
@@ -58,20 +81,29 @@ function CountUp({ end, suffix }) {
     observer.observe(node);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      unsubscribe?.();
       observer.disconnect();
     };
-  }, [end]);
+  }, [end, suffix, immediate]);
+
+  // `ch` is the digit advance of a tabular-nums face, so reserving the final
+  // string's own length is exact and the count cannot reflow anything.
+  const finalText = end.toLocaleString() + suffix;
 
   return (
     <span
       ref={ref}
-      className={`tabular-nums transition-[text-shadow] duration-700 ${
-        done ? '[text-shadow:0_0_32px_rgba(236,72,153,0.6)]' : ''
+      className={`stat-glow inline-block tabular-nums transition-[text-shadow] duration-700 ${
+        done || immediate ? '[text-shadow:0_0_32px_rgba(236,72,153,0.6)]' : ''
       }`}
+      style={{ minWidth: `${finalText.length}ch` }}
     >
-      {value.toLocaleString()}
-      {suffix}
+      {/* React only owns this text on the render passes it actually runs: the
+          initial one, and the single re-render when `done` flips. Both agree
+          with what the loop wrote — `0+` before the count starts, the final
+          value after it ends — so the imperative writes in between are never
+          clobbered and never disagree with the vdom. */}
+      {done || immediate ? finalText : `0${suffix}`}
     </span>
   );
 }

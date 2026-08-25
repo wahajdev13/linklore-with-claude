@@ -81,8 +81,12 @@ export default function TemplateDetailModal({
       aria-modal="true"
       aria-label={`${shown.title} preview`}
     >
+      {/* No `backdrop-filter`: full-viewport, over a canvas that repaints every
+          frame (so the blur is never cached), under 92% opaque paint. This is the
+          preview takeover — the path a phone uses to view a story — so it is the
+          low tier that was paying for it. */}
       <div
-        className="takeover-fade absolute inset-0 bg-[#04040a]/92 backdrop-blur-2xl"
+        className="takeover-fade absolute inset-0 bg-[#04040a]/92"
         onClick={onClose}
       />
 
@@ -100,9 +104,15 @@ export default function TemplateDetailModal({
                   allowFullScreen
                 />
               ) : shown.thumbnail ? (
+                // Eager, not lazy: this subtree only exists while the takeover is
+                // open (`if (!template) return null` above), so the image mounts
+                // already on screen and is the thing the visitor just asked for.
+                // Deferring it would leave the frame empty on open.
                 <img
                   src={shown.thumbnail}
                   alt={shown.title}
+                  loading="eager"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               ) : (

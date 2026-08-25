@@ -9,12 +9,16 @@ import useZone from '../../hooks/useZone';
  * particle field, exposes its own scroll progress as CSS vars (--p / --pc / --pp),
  * and drives the entrance of every `[data-reveal]` inside it, plus the
  * centre-band settle of every `[data-settle]`.
+ *
+ * `smooth` overrides how fast `--pps` chases `--pp` for this section only — see
+ * useScene. Only meaningful alongside `pin`.
  */
 export default function Scene({
   as: Tag = 'section',
   air,
   focusRef,
   pin = false,
+  smooth,
   className = '',
   children,
   ...rest
@@ -24,7 +28,7 @@ export default function Scene({
   useRevealRoot(ref);
   useSettleRoot(ref);
   useZone(ref, air, focusRef);
-  useScene(ref, { pin });
+  useScene(ref, { pin, smooth });
 
   return (
     <Tag ref={ref} className={className} {...rest}>

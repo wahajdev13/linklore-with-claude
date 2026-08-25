@@ -208,15 +208,21 @@
      animated a 22px filter, repainting the element on every frame.
 
      Duration is 620ms, not 1150ms: an entrance that hasn't resolved by the time
-     the eye arrives reads as lag, not as grace. */
+     the eye arrives reads as lag, not as grace.
+
+     `clip-path` is declared only by the `mask` variant, so only `mask` declares
+     the transition for it. Measured 58 `[data-reveal]` nodes on the home route;
+     every one of them used to carry a clip-path transition it would never fire,
+     which the style engine still has to resolve and keep on the element. It is
+     also the one non-composited property left in the reveal system — the same
+     reason `blur`, `iris` and `curtain` were cut. */
   [data-reveal] {
     --reveal-duration: 620ms;
     --reveal-delay: 0ms;
     opacity: 0;
     transition:
       opacity var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
-      transform var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
-      clip-path var(--reveal-duration) var(--ease-cinema) var(--reveal-delay);
+      transform var(--reveal-duration) var(--ease-cinema) var(--reveal-delay);
   }
 
   [data-reveal="rise"] {
@@ -226,6 +232,10 @@
   [data-reveal="mask"] {
     clip-path: inset(0 0 102% 0);
     transform: translate3d(0, 1.25rem, 0);
+    transition:
+      opacity var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
+      transform var(--reveal-duration) var(--ease-cinema) var(--reveal-delay),
+      clip-path var(--reveal-duration) var(--ease-cinema) var(--reveal-delay);
   }
 
   /* Opacity only — for glows and plates that shouldn't appear to move. */
@@ -240,20 +250,6 @@
 
   [data-reveal="mask"].is-in {
     clip-path: inset(0 0 0 0);
-  }
-
-  /* Legacy reveal class, still used by /about. */
-  .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition:
-      opacity 600ms var(--ease-cinema),
-      transform 600ms var(--ease-cinema);
-  }
-
-  .reveal.active {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -372,6 +368,23 @@
     animation: ink-drift 9s var(--ease-cinema) infinite;
   }
 
+  /* `background-position` is not a compositor property, and this element is
+     `background-clip: text` — so every frame re-rasterizes the glyph run, for as
+     long as the page is open, on the hero headline, above the fold, competing
+     with the particle canvas for the same first paint.
+
+     Desktop can afford it. The low tier cannot, and `.ink-gradient` on its own is
+     already the static fallback used at six other call sites, so there is nothing
+     to author for the still version.
+
+     Gated on the stage's published tier rather than a media query because two of
+     `detectQuality`'s three inputs (`hardwareConcurrency`, `deviceMemory`) have no
+     CSS equivalent — a media-query gate would catch only the phone branch and
+     silently disagree with the canvas on a 4-core desktop. */
+  :root[data-quality='low'] .ink-gradient--live {
+    animation: none;
+  }
+
   /* The wordmark needs the whole ramp inside eight characters, so it gets a
      tighter gradient than the display headings. */
   .brand-mark {
@@ -380,11 +393,6 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-  }
-
-  .vertical-label {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
   }
 }
 
@@ -422,32 +430,6 @@
   }
 }
 
-/* ────────────────────────────── badge / icon micro-animations ──────────── */
-
-/* Ping once when a badge enters — draws the eye without looping forever. */
-@keyframes badge-pop {
-  0% {
-    transform: scale(0.7);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* Continuous gentle pulse for the discount badge. */
-/* Arrow icon diagonal pop on CTA hover — runs once per hover. */
-@keyframes icon-pop {
-  0%   { transform: translate(0, 0); }
-  45%  { transform: translate(4px, -4px); }
-  100% { transform: translate(2px, -2px); }
-}
-
 /* ─────────────────────────────── card glow keyframes ───────────────────── */
 
 /* Sweeping halo that traces the card border — opacity only animation,
@@ -456,32 +438,6 @@
   0%   { opacity: 0; transform: translate3d(-110%, 0, 0); }
   35%  { opacity: 1; }
   100% { opacity: 0; transform: translate3d(110%, 0, 0); }
-}
-
-/* ────────────────────────────── text shimmer hover ─────────────────────── */
-/* Only background-position animates — no repaint cost. */
-@keyframes text-shimmer {
-  0%   { background-position: -200% center; }
-  100% { background-position: 200% center; }
-}
-
-/* ──────────────────────────── sparkle/ping dot ─────────────────────────── */
-@keyframes sparkle-ping {
-  0%   { transform: scale(0); opacity: 0.9; }
-  80%  { transform: scale(2.4); opacity: 0.2; }
-  100% { transform: scale(3); opacity: 0; }
-}
-
-/* ──────────────────────────── nav pill slide-in ───────────────────────── */
-@keyframes nav-pill-slide {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* ───────────────────────────────────────────────── section rhythm ─────── */
@@ -534,19 +490,33 @@
     border-radius: 9999px;
   }
 
-  /* Volumetric shaft of light. The blur here is static, so it is rasterized
-     once and cached; only `opacity` animates. */
+  /* Volumetric shaft of light.
+     .
+     The gradient used to ramp only vertically, which left the left and right
+     edges hard — and that is the only thing `filter: blur(22px)` was here for.
+     The comment that defended it ("static, so it is rasterized once and cached")
+     was right about time and wrong about space: a 22px Gaussian needs an
+     intermediate surface roughly 6σ larger than the box on both axes, and these
+     boxes are enormous. `Atmosphere` defaults a beam to 140% of its section
+     height, measured on the home route at 962–2086px tall and up to 688px wide,
+     five of them live. At dpr 2 that is ~29MB of backing store each. It is the
+     same blur-on-a-huge-box cost the orbs had their blur deleted for, on a
+     taller box.
+     .
+     An elliptical gradient falls off on both axes at once, so the edges are soft
+     with no convolution — and unlike a mask or a filter it needs no render
+     surface at all. rx is 55% of the width and ry 50% of the height, so on a
+     narrow tall box it is still a shaft, not a blob. */
   .beam {
     position: absolute;
     pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgba(236, 72, 153, 0) 0%,
-      rgba(236, 72, 153, 0.16) 35%,
-      rgba(168, 85, 247, 0.1) 70%,
-      rgba(168, 85, 247, 0) 100%
+    background: radial-gradient(
+      ellipse 55% 50% at 50% 45%,
+      rgba(236, 72, 153, 0.16) 0%,
+      rgba(196, 92, 200, 0.12) 40%,
+      rgba(168, 85, 247, 0.07) 68%,
+      transparent 100%
     );
-    filter: blur(22px);
   }
 
   .vignette {
@@ -612,10 +582,6 @@
   .slab--diag-up {
     clip-path: polygon(0 0, 100% 3.5vw, 100% calc(100% - 3.5vw), 0 100%);
   }
-
-  .slab--arch {
-    clip-path: ellipse(120% 100% at 50% 100%);
-  }
 }
 
 /* ───────────────────────────────────────────────── interaction ────────── */
@@ -641,6 +607,42 @@
     transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(calc(var(--tx, 0) * 1deg));
     transform-style: preserve-3d;
     transition: transform 600ms var(--ease-cinema);
+  }
+
+  /* Both effects gate themselves in JS on `(pointer: fine)` — `Tilt.jsx` and
+     `useMagnetic.js` return before binding a single listener — but both still
+     render their DOM, and the rules above applied unconditionally. So a phone
+     carried the whole apparatus for motion that can never happen:
+     `perspective` + `preserve-3d` is a permanent 3D rendering context that
+     stops the subtree being flattened (on Home that is the largest media
+     element in FeaturedShowcase; on TemplatePage it wraps the product
+     preview), and `.magnet`'s `translate3d(0,0,0)` is a *resolved* transform
+     on all four primary CTAs.
+     .
+     That second one is the `PageTransition` trap in latent form: any resolved
+     transform makes the element the containing block for every
+     `position: fixed` descendant. Nothing fixed sits inside a `.magnet` today,
+     so it is not a live bug — but it is the same loaded gun, and `none` costs
+     nothing.
+     .
+     The value list is the exact complement of the JS condition, same as the
+     `.aura` gate above, so a hybrid touchscreen laptop (primary pointer fine)
+     keeps both effects and the two gates cannot drift. */
+  @media (pointer: coarse), (pointer: none) {
+    .magnet {
+      transform: none;
+      transition: none;
+    }
+
+    .tilt {
+      perspective: none;
+    }
+
+    .tilt__inner {
+      transform: none;
+      transform-style: flat;
+      transition: none;
+    }
   }
 
   .sheen {
@@ -781,11 +783,6 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-
-  .edge-fade-y {
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
-  }
 }
 
 /* ─────────────────────────────────────────── full-screen takeover ─────── */
@@ -810,19 +807,28 @@
   }
 }
 
-/* The media doesn't fade in — it expands from a smaller inset, so opening a
-   preview feels like stepping into the story rather than stacking a dialog.
-   The end state rounds back to 0: any residual corner radius would clip content
-   sitting at the edges of the animated box. */
+/* The media doesn't fade in — it expands from smaller, so opening a preview
+   feels like stepping into the story rather than stacking a dialog.
+   .
+   This used to animate `clip-path: inset(12% 16% 12% 16% round 26px)` out to
+   `inset(0 0 0 0 round 0px)` alongside the scale. An `inset()` with a `round`
+   radius is not compositable in Chromium — it becomes a main-thread mask that is
+   re-derived every frame — and the target is a `.glass aspect-video` box holding
+   either a YouTube iframe or a full-width image. That made it 720ms of masking
+   and rescaling a cross-origin iframe's composited output, at up to full
+   viewport width, on the path a phone uses to view a story. The hero refuses
+   exactly this ("border-radius is NOT animated ... a full-viewport repaint every
+   frame") and the wrapper already carries a static `rounded-[24px]` with
+   `overflow-hidden`, so the radius never needed to be in the animation.
+   .
+   `scale(0.94)` reads as the same "stepping in" gesture as a 12%/16% inset. */
 @keyframes takeover-media {
   from {
     opacity: 0;
-    clip-path: inset(12% 16% 12% 16% round 26px);
-    transform: scale(1.1);
+    transform: scale(0.94);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 0px);
     transform: scale(1);
   }
 }
@@ -832,13 +838,31 @@
     animation: takeover-fade 340ms var(--ease-cinema) both;
   }
 
+  /* `backwards`, not `both`. `both` = forwards + backwards, and a forwards fill
+     keeps the animation effect applied forever after it ends — so the element
+     permanently holds a *resolved* transform. `transform: none` in a `to`
+     keyframe does not stay the keyword: interpolating a transform against `none`
+     treats `none` as the identity matrix, so the filled value computes to
+     `matrix(1, 0, 0, 1, 0, 0)`, and any resolved transform makes the element the
+     containing block for every `position: fixed` descendant. That is the exact
+     bug documented at `@keyframes page-enter` above, which is opacity-only for
+     this reason — and like that one it is invisible under reduced motion,
+     because `animation: none` removes the fill along with the animation.
+     .
+     `backwards` still holds the `from` state through `animation-delay`, which
+     `.takeover-rise` needs for its `--takeover-delay` stagger, but reverts to the
+     base style when the animation ends. The base is already the correct final
+     state — opacity 1, no transform — so nothing changes visually.
+     .
+     The closing rule below keeps `both` on purpose: `reverse both` has to *hold*
+     opacity 0 while React unmounts the overlay. */
   .takeover-rise {
-    animation: takeover-rise 620ms var(--ease-cinema) both;
+    animation: takeover-rise 620ms var(--ease-cinema) backwards;
     animation-delay: var(--takeover-delay, 0ms);
   }
 
   .takeover-media {
-    animation: takeover-media 720ms var(--ease-cinema) both;
+    animation: takeover-media 720ms var(--ease-cinema) backwards;
   }
 
   /* Exit: everything collapses together, faster than it arrived. */
@@ -902,22 +926,9 @@
   }
 }
 
-@keyframes shimmer-sweep {
+@keyframes skeleton-sweep {
   to {
-    background-position: 200% 0;
-  }
-}
-
-/* Replayable single-line entrance — used where a value changes and the new one
-   should arrive rather than swap. Remount via `key` to fire it again. */
-@keyframes line-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -938,18 +949,84 @@
     animation: scroll-hint 2.4s var(--ease-cinema) infinite;
   }
 
-  .anim-line-rise {
-    animation: line-rise 620ms var(--ease-cinema) both;
+  /* Measured on a 375x812 phone viewport with `document.getAnimations()`: 19
+     infinite animations running on a page at rest, 17 of them these orbs and
+     beams. A CSS animation is not paused when its element is off-screen, so the
+     compositor never reaches an idle state — it produces a frame every vsync for
+     the life of the tab whether or not the user is touching the screen, and most
+     of these are more than a screen away from the viewport at any moment.
+     .
+     Both animate composited properties, so this is not about main-thread work —
+     it is about never letting a phone's compositor sleep, and about 12 large
+     permanent layers (380–820px orbs) it has to keep resident to do it. Freezing
+     them leaves the same composition in place; only the drift stops, which at
+     24–31s per cycle is not what anyone is looking at on a phone.
+     .
+     Gated on the stage's published tier for the reason spelled out at
+     `.ink-gradient--live` above: two of `detectQuality`'s three inputs have no
+     CSS equivalent. */
+  :root[data-quality='low'] .anim-orb {
+    animation: none;
+  }
+
+  /* `beam-breathe` oscillates opacity 0.45 → 0.85, and `.beam` declares no
+     opacity of its own — so simply stopping the animation would leave the beams
+     at 1, brighter than they ever get while animating. Park them at the mean. */
+  :root[data-quality='low'] .anim-beam {
+    animation: none;
+    opacity: 0.65;
+  }
+
+  /* ── Off-screen ambient parking ── */
+  /* The tier gate above is the right idea on the wrong axis. It only ever fires
+     on low tier, so on the desktop where the stutter was actually measured
+     (mean 42.31ms/frame, 60 of 86 frames over 33ms during a fast scroll) every
+     one of these kept running: 27 animating elements covering 27,213,522px² at
+     1440x900 — 21x the viewport — of which the always-on infinite subset is
+     8,638,939px², 6.7x the viewport. `orb-drift` and `float-y` animate
+     `transform` and `beam-breathe` animates `opacity`, so all three are
+     compositable, which is exactly why they are expensive here: Chromium
+     promotes each to its own live layer for as long as it runs, and the
+     compositor can never idle while 17 large translucent layers are ticking.
+     .
+     `.scene-idle` is toggled by the IntersectionObserver `useScene` already runs
+     per section (`rootMargin: '25% 0px'`), so a section's light rig stops the
+     moment it is a quarter of a viewport away and resumes before it is visible
+     again. Nothing is removed and nothing is retimed — while a section is on
+     screen it animates exactly as designed.
+     .
+     `animation-play-state: paused`, NOT `animation: none`. The comment above
+     spells out the trap: `.beam` declares no opacity of its own, so killing
+     `beam-breathe` leaves it at 1, brighter than it ever gets while animating —
+     which is why the low-tier rule has to park it at the mean by hand. A paused
+     animation holds its *current* computed value instead, so beams stay in
+     range, orbs hold their current offset, and resuming mid-cycle is seamless
+     with no jump and no companion declaration to keep in sync. */
+  .scene-idle .anim-orb,
+  .scene-idle .anim-beam,
+  .scene-idle .anim-float,
+  .scene-idle .anim-hint {
+    animation-play-state: paused;
+  }
+
+  /* ── Stat arrival glow ── */
+  /* The counters bloom a pink `text-shadow` when their count lands. Transitioning
+     a shadow from `none` interpolates its blur radius from 0 → 32px, so the
+     Gaussian is recomputed every frame for 700ms — the pattern the contract bans
+     at the top of this file, here at four small elements instead of one 820px
+     orb. It is cheap enough to keep on a desktop and it is not cheap on a phone,
+     because all four counters finish together and the stats band arrives while
+     the visitor is still scrolling and the particle canvas is still drawing.
+     The class exists purely so there is something to select: the glow itself is
+     a Tailwind arbitrary property in the JSX, and a rule cannot be written
+     against an element that carries no class (see the reading-progress rail). */
+  :root[data-quality='low'] .stat-glow {
+    transition: none;
   }
 
   /* Page-level enter animation. Wrap a route's root element with this. */
   .page-enter {
     animation: page-enter 520ms var(--ease-cinema) both;
-  }
-
-  /* Badge micro-entrance. */
-  .anim-badge-pop {
-    animation: badge-pop 480ms var(--ease-cinema) both;
   }
 
   /* ── Card glow-trace ── */
@@ -986,53 +1063,6 @@
     animation: border-trace 820ms var(--ease-cinema) both;
   }
 
-  /* ── Text shimmer hover ── */
-  /* Only `background-position` animates, so there is no repaint cost. The
-     transparent fill is scoped to :hover: applied unconditionally it replaced the
-     wordmark's own gradient with a washed-out grey at rest, and the `*:hover >`
-     selector it used fired from any hovered ancestor. */
-  .text-shimmer-hover {
-    transition: color 300ms ease;
-  }
-
-  .text-shimmer-hover:hover {
-    background-image: linear-gradient(
-      120deg,
-      rgba(255, 255, 255, 0.45) 0%,
-      rgba(255, 255, 255, 0.45) 40%,
-      rgba(236, 72, 153, 0.9) 50%,
-      rgba(255, 255, 255, 0.45) 60%,
-      rgba(255, 255, 255, 0.45) 100%
-    );
-    background-size: 300% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: text-shimmer 900ms var(--ease-cinema);
-  }
-
-  /* ── Sparkle ping ── */
-  /* A radial ripple that expands and fades — add/remove via JS key on mount. */
-  .sparkle-ping {
-    animation: sparkle-ping 700ms var(--ease-cinema) forwards;
-  }
-
-  /* ── Nav pill entrance ── */
-  .nav-pill-enter {
-    animation: nav-pill-slide 380ms var(--ease-cinema) both;
-  }
-
-  /* ── CTA icon diagonal pop ── */
-  /* Applied to the icon inside a primary CTA on group-hover via Tailwind group
-     fallback; this class provides the animation for non-Tailwind contexts. */
-  .icon-pop {
-    transition: transform 400ms var(--ease-cinema);
-  }
-
-  .group:hover .icon-pop {
-    animation: icon-pop 380ms var(--ease-cinema) both;
-  }
-
   /* ── Hover lift with depth shadow ── */
   /* Stronger than the default hover on TemplateCard — a deeper shadow and a
      slightly greater rise. Applied as an opt-in class. */
@@ -1049,13 +1079,6 @@
 
   .card-lift:hover {
     transform: translate3d(0, -6px, 0);
-  }
-
-  /* ── Stagger helpers ── */
-  /* Used on lists where children should enter one-by-one. Set --stagger-i on
-     the child via inline style, then apply .stagger-child on the parent. */
-  .stagger-child > * {
-    transition-delay: calc(var(--stagger-i, 0) * 60ms);
   }
 
   /* ── Footer link glow ── */
@@ -1224,15 +1247,37 @@
     transform: translate3d(0, calc(var(--pc, 0) * 5%), 0);
   }
 
+  /* Loading placeholder.
+     .
+     The sweep used to animate `background-position`, which is a paint property:
+     a style recalc, a paint invalidation and a full re-raster of the element on
+     every frame, on the main thread, for as long as the fetch takes. Sixteen of
+     these are live at once during the catalog load — five per card skeleton × 3,
+     plus the featured frame — and that is the most contended moment in the whole
+     session: the Firestore fetch, the font swap, the particle canvas warm-up and
+     the hero's entrance transitions all land in the same window.
+     .
+     A translated overlay is composited, so the sweep costs the main thread
+     nothing. `position: relative` is only a default — `FeaturedShowcase` passes
+     `absolute inset-0`, and a utility always wins over this layer. */
   .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.04) 0%,
-      rgba(255, 255, 255, 0.09) 50%,
-      rgba(255, 255, 255, 0.04) 100%
+      transparent,
+      rgba(255, 255, 255, 0.09),
+      transparent
     );
-    background-size: 200% 100%;
-    animation: shimmer-sweep 1.5s linear infinite;
+    transform: translate3d(-100%, 0, 0);
+    animation: skeleton-sweep 1.5s linear infinite;
   }
 }
 
@@ -1417,10 +1462,13 @@
 
 @layer components {
   /* Choreography bound to `--pps` has to live in a class, not an inline style.
-     Inline styles win over the `!important` in the reduced-motion block, so any
-     scroll-driven transform written inline is unreachable by the still path — it
-     keeps animating for someone who asked for no animation. Per-element values
-     come in as custom properties instead. */
+     Not because an inline style outranks `!important` — it does not; only an
+     inline `!important` does, and the rule on `.progress-rail` in the
+     reduced-motion block was measured holding against an inline transform that JS
+     rewrote every frame. The reason is that an element styled purely inline
+     usually carries no class for the still path to select in the first place, so
+     there is nothing to write a rule against. Per-element values come in as
+     custom properties instead. */
   .hero-ghost {
     transform: translate3d(0, calc(var(--pps, 0) * -110px), 0);
   }
@@ -1436,11 +1484,29 @@
     );
   }
 
-  .featured-lift {
-    transform-origin: 50% 100%;
-    transform: perspective(1600px)
-      rotateX(calc((1 - min(var(--pps, 0) * 3, 1)) * 10deg))
-      scale(calc(0.92 + min(var(--pps, 0) * 3, 1) * 0.08));
+  /* Gated to the `sm:` pin in FeaturedShowcase, exactly as the hero's recede is
+     gated to its `lg:` one — because a pin that isn't running publishes a
+     `--pps` that is worse than useless.
+
+     Below `sm` the Scene carries no height class, so it is `height: auto`, and on
+     a phone its content is SHORTER than the viewport (measured 671px against
+     844px at 390 wide). `useScene`'s `span = max(height - vh, 1)` then floors at
+     1px and `--pps` degenerates into a step function: 0 until the section's top
+     edge crosses the viewport top, 1 after.
+
+     Bound unconditionally, that parked the featured story — the centrepiece of
+     002 — at `rotateX(10deg) scale(0.92)`, its pre-entrance pose, for the entire
+     time it rose up the screen and sat centred, snapping flat only as it left and
+     flopping back if you scrolled up a pixel. Measured as
+     `matrix3d(0.92, …)` at 390x844. Reduced motion resolves `.featured-lift` to
+     `none`, so the still path never showed it — animations-ON only, again. */
+  @media (width >= 40rem) {
+    .featured-lift {
+      transform-origin: 50% 100%;
+      transform: perspective(1600px)
+        rotateX(calc((1 - min(var(--pps, 0) * 3, 1)) * 10deg))
+        scale(calc(0.92 + min(var(--pps, 0) * 3, 1) * 0.08));
+    }
   }
 }
 
@@ -1457,15 +1523,18 @@
 
   /* New animation classes: resolve immediately for reduced-motion users. */
   .page-enter,
-  .anim-badge-pop,
-  .card-glow-trace::before,
-  .sparkle-ping {
+  .card-glow-trace::before {
     animation: none !important;
   }
 
-  .text-shimmer-hover {
-    background-image: none !important;
-    color: inherit !important;
+  /* `beam-breathe` oscillates opacity 0.45 → 0.85 and `.beam` declares no
+     opacity of its own, so the universal rule above — one iteration, 0.001ms —
+     completes the animation and drops the beams back to their base value of 1.
+     That is *brighter* than they ever get while animating: turning motion off
+     made the light rig louder. Park them at the mean, same as the low-tier gate
+     does for the same reason. */
+  .anim-beam {
+    opacity: 0.65 !important;
   }
 
   .card-lift:hover {
@@ -1479,6 +1548,25 @@
   .drift,
   .drift-media {
     transform: none !important;
+  }
+
+  /* Same reasoning as the coarse-pointer gate on these two: both hooks bail on
+     `prefers-reduced-motion` before binding a listener, so --tx/--ty/--mx/--my
+     never move — but the base rules still resolve a transform and a 3D context.
+     `transform-style: flat` lets the subtree flatten again. */
+  .magnet {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tilt {
+    perspective: none !important;
+  }
+
+  .tilt__inner {
+    transform: none !important;
+    transform-style: flat !important;
+    transition: none !important;
   }
 
   /* Resolve the headline settle to its final state — which is the plain type
@@ -1505,12 +1593,6 @@
     transform: none !important;
   }
 
-  .reveal,
-  .reveal.active {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
   .sheen::after {
     display: none;
   }
@@ -1519,13 +1601,32 @@
     display: none;
   }
 
+  /* The reading-progress rail. `Navbar` writes `transform: scaleX(progress)` to
+     this element inline on every frame, so before it had a class at all the still
+     path had nothing to select and a reduced-motion visitor got a gradient bar
+     growing across the top of the viewport on every route.
+
+     `scaleX(0)`, NOT `none`: the rail is a block element filling a full-width
+     1px track, so an unscaled transform would paint it at FULL width — a solid
+     gradient line across the top rather than no line at all. The track itself is
+     `bg-white/[0.06]` at 1px and stays, which is imperceptible.
+
+     And this does reach the inline style. The note above `.hero-ghost` claims an
+     inline style beats `!important`; it does not — only an *inline* `!important`
+     does. Verified against this exact element: with the rule below in force the
+     computed transform held at `scaleX(0)` while the inline attribute read
+     `scaleX(0.73)` and JS kept rewriting it every frame. */
+  .progress-rail {
+    transform: scaleX(0) !important;
+  }
+
   /* Collapse every pin. `.pin-scene` is the tall wrapper that supplies scroll
      travel; `.pin-viewport` is the 100svh sticky box inside it. Both are
      meaningless once the choreography is off, and leaving them in place is not
      merely untidy — it is what let the stacked sequence fallback (≈5900px of
      content at desktop width) overflow a section locked to 280vh and paint
-     straight over the studio, the story break and the testimonial wall. Any new
-     pinned section must carry these two classes. */
+     straight over every section below it. Any new pinned section must carry
+     these two classes. */
   .pin-scene {
     height: auto !important;
   }

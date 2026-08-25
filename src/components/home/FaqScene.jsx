@@ -79,7 +79,7 @@ export default function FaqScene() {
           <div className="relative col-span-12 lg:col-span-4">
             <div className="relative lg:sticky lg:top-32">
               <p className="type-micro text-pink-300/80" data-reveal="rise">
-                007 — Before you order
+                005 — Before you order
               </p>
 
               <RevealText
@@ -151,7 +151,12 @@ export default function FaqScene() {
 
                       <span
                         aria-hidden="true"
-                        className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-500 ${
+                        // `rotate`, not `transform`: Tailwind v4 compiles
+                        // `rotate-[135deg]` to the standalone `rotate` CSS
+                        // property, so naming `transform` here would list a
+                        // property this element never sets and silently drop
+                        // the only one it animates.
+                        className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[rotate,border-color,background-color,color] duration-500 ${
                           isOpen
                             ? 'rotate-[135deg] border-pink-400/40 bg-pink-500/15 text-pink-200'
                             : 'border-white/10 text-white/40 group-hover:border-white/25'
@@ -162,8 +167,15 @@ export default function FaqScene() {
                     </button>
                   </h3>
 
+                {/* `grid-template-rows` 0fr → 1fr is the auto-height accordion
+                    idiom: it animates to the answer's intrinsic height without
+                    measuring it in JS. It *is* a layout transition, and it is
+                    named explicitly rather than hidden inside `all` so that is
+                    obvious. Permitted because it is click-driven and scoped to
+                    one collapsed panel for 500ms — not welded to scroll, where
+                    the contract's ban on width/height applies. */}
                 <div
-                  className={`grid transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                   }`}
                 >

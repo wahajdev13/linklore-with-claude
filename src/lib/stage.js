@@ -36,6 +36,17 @@ const DEFAULT_AIR = {
  *  gentle particle gather, and only while a focus zone is on screen at all. */
 const FOCUS_REMEASURE_S = 0.1;
 
+/**
+ * Constructed once, then read on every detection pass.
+ *
+ * Module scope rather than a call inside `detectQuality` because `onResize` fires
+ * continuously through a window drag, and because `bind` needs the same object to
+ * subscribe to: a pointer capability change is not always accompanied by a
+ * resize, and until it was listened for the tier could latch. See `bind`.
+ */
+const finePointerQuery =
+  typeof window === 'undefined' ? null : window.matchMedia('(pointer: fine)');
+
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 /** Frame-rate independent approach — rate is "fraction closed per second". */
@@ -95,11 +106,30 @@ function detectQuality() {
 
   const cores = navigator.hardwareConcurrency || 4;
   const memory = navigator.deviceMemory || 4;
-  const coarse = !window.matchMedia('(pointer: fine)').matches;
+  const coarse = !finePointerQuery.matches;
   const narrow = window.innerWidth < 900;
 
   if (cores <= 4 || memory <= 3 || (coarse && narrow)) return 'low';
   return 'high';
+}
+
+/**
+ * Mirrors `stage.quality` onto <html> as `data-quality` so a stylesheet can gate
+ * an effect on the *same* decision the canvas uses.
+ *
+ * A media query cannot express this: two of detectQuality's three inputs —
+ * `hardwareConcurrency` and `deviceMemory` — have no CSS equivalent, so a
+ * `(pointer: coarse) and (max-width: 899px)` gate would catch only the phone
+ * branch and silently disagree with the JS one on a 4-core desktop.
+ *
+ * Guarded on change: writing to `dataset` invalidates style for the entire
+ * document, and `onResize` fires continuously through a window drag.
+ */
+function publishQuality() {
+  const root = document.documentElement;
+  if (root.dataset.quality !== stage.quality) {
+    root.dataset.quality = stage.quality;
+  }
 }
 
 function measureViewport() {
@@ -129,8 +159,15 @@ function onScroll() {
   rawScroll = window.scrollY;
 }
 
+/**
+ * The one place the device tier is re-derived. Wired to `resize`,
+ * `orientationchange` **and** the pointer media query, because any of the three
+ * can change the answer independently.
+ */
 function onResize() {
   stage.quality = detectQuality();
+  stage.finePointer = finePointerQuery.matches;
+  publishQuality();
   measureViewport();
   zonesDirty = true;
 }
@@ -269,7 +306,8 @@ function bind() {
   bound = true;
 
   stage.quality = detectQuality();
-  stage.finePointer = window.matchMedia('(pointer: fine)').matches;
+  publishQuality();
+  stage.finePointer = finePointerQuery.matches;
   stage.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   measureViewport();
@@ -294,6 +332,19 @@ function bind() {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+
+  // Detection must be reactive, not latched. `detectQuality` reads pointer
+  // capability, and that can change without a resize — so without this listener
+  // the tier was decided once and kept for the session.
+  //
+  // Measured: switching on DevTools device emulation fires `resize` *before* the
+  // emulated touch pointer is reported, so `coarse` was still false, the tier
+  // latched 'high', and a 375x812 viewport ran the full desktop field — 173
+  // sprite blits and 46 link segments per frame at 60fps, where the corrected
+  // tier draws 41 and 0 at 32fps. Nothing ever re-ran the detection, because a
+  // resize was the only thing that could and it had already been and gone. Same
+  // failure on any device whose pointer capability changes mid-session.
+  finePointerQuery.addEventListener('change', onResize);
 }
 
 function start() {

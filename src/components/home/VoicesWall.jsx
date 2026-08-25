@@ -144,7 +144,7 @@ function VoiceCard({ testimonial, driftIndex = null }) {
         >
           <span
             aria-hidden="true"
-            className="type-editorial pointer-events-none absolute -top-6 right-4 select-none text-[7rem] leading-none text-white/[0.045] transition-[transform,color] duration-500 group-hover:text-pink-400/10 group-hover:-translate-y-1"
+            className="type-editorial pointer-events-none absolute -top-6 right-4 select-none text-[7rem] leading-none text-white/[0.045] transition-[translate,color] duration-500 group-hover:text-pink-400/10 group-hover:-translate-y-1"
           >
             &rdquo;
           </span>
@@ -213,7 +213,7 @@ export default function VoicesWall() {
         <div className="grid grid-cols-12 items-end gap-y-10">
           <div className="col-span-12 lg:col-span-8">
             <p className="type-micro text-pink-300/80" data-reveal="rise">
-              006 — In their words
+              004 — In their words
             </p>
 
             <RevealText

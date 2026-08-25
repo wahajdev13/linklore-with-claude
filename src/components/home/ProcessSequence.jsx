@@ -292,15 +292,30 @@ export default function ProcessSequence() {
     <Scene
       id="how-it-works"
       air={{ density: 0.75, hue: 306, speed: 1.05, link: 0.4, glow: 1, sway: 0.5 }}
-      // ~60vh of travel per step.
-      className="pin-scene relative isolate lg:h-[280vh]"
+      // Height and smoothing are both pacing, and both were too fast to read.
+      //
+      // Pin travel is `height − 100vh`, so 280vh gave 180vh for all three steps
+      // — 60vh each. Holding the Down arrow scrolls roughly 1200px/s, which at a
+      // 900px viewport ran the entire sequence past in about 1.35s, ~0.45s per
+      // step. 560vh gives 460vh of travel, ~153vh per step, ~3.4s end to end.
+      //
+      // `smooth` halves the default rate, doubling the settle time to ~330ms, so
+      // the planes keep gliding for a beat after the key comes up. That matters
+      // more than the height for a held key: with the default the track stopped
+      // dead the instant the input did.
+      //
+      // Neither number touches the solved plane geometry below — PLANES and the
+      // trapezoid WINDOWS are functions of `--pps` over 0→1 and are independent
+      // of how long that takes or how much it trails `--pp`.
+      className="pin-scene relative isolate lg:h-[560vh]"
       pin
+      smooth={3}
     >
       {/* ── Desktop: pinned horizontal sequence ──
           `h-full` is load-bearing. A sticky element can only stick within its
           containing block, and this wrapper is a plain block whose only in-flow
           child is the 100svh sticky div — so without it the wrapper collapses to
-          one viewport inside a 280vh Scene and the pin has no travel at all. */}
+          one viewport inside a 560vh Scene and the pin has no travel at all. */}
       <div className="seq-pinned hidden h-full lg:block">
         <div
           className="sticky top-0 h-[100svh] overflow-hidden"

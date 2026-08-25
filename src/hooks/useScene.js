@@ -24,9 +24,10 @@ import { approach, clamp, subscribe } from '../lib/stage';
  * `--pps` and `--vel` are what separate scroll-driven motion that feels authored
  * from motion that feels like a dragged carousel. Binding a transform straight to
  * `--pp` welds it to the wheel: every jitter in the input shows up in the output.
- * `--pps` eases toward `--pp` with a fixed time constant, so the motion carries
- * momentum and settles instead of stopping dead. `--vel` lets an element lean into
- * the direction of travel — the small, directional lag that reads as weight.
+ * `--pps` eases toward `--pp` at a rate the Scene chooses (`smooth`), so the
+ * motion carries momentum and settles instead of stopping dead. `--vel` lets an
+ * element lean into the direction of travel — the small, directional lag that
+ * reads as weight.
  *
  * Offsets are cached and only re-measured on resize, so the frame loop never
  * touches layout.
@@ -41,13 +42,28 @@ import { approach, clamp, subscribe } from '../lib/stage';
 /** Below this, a change is invisible: ~0.2% of a section's travel. */
 const EPSILON = 0.002;
 
-/** Fraction of the gap closed per second. ~6 reads as weight, not lag. */
+/**
+ * Default fraction of the gap closed per second. ~6 reads as weight, not lag.
+ *
+ * Overridable per Scene (`smooth`) because the right rate depends on how much
+ * screen the motion covers. The hero and the featured card move one card-sized
+ * element a short distance, and 6 settles those without visible drag. The
+ * pinned sequence slides three full-width planes across the whole stage, where
+ * the same rate makes the track stop almost the instant the input does — so
+ * holding the Down arrow ran the three steps past faster than they could be
+ * read. A lower rate there lets the planes keep gliding after the key is
+ * released, which is time spent reading instead of scrolling.
+ *
+ * Lowering it cannot disturb a section's solved geometry: smoothing changes how
+ * fast `--pps` crosses 0→1 and how far it trails `--pp`, and since `approach`
+ * only ever moves toward an already-clamped target it never leaves that range.
+ */
 const SMOOTH_RATE = 6;
 
 /** Scroll speed (px/s) that maps to a full-strength lean. */
 const VELOCITY_SCALE = 2400;
 
-export default function useScene(ref, { pin = false } = {}) {
+export default function useScene(ref, { pin = false, smooth = SMOOTH_RATE } = {}) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
@@ -75,9 +91,24 @@ export default function useScene(ref, { pin = false } = {}) {
     window.addEventListener('resize', measure);
 
     // Skip the maths entirely while the section is nowhere near the screen.
+    //
+    // The same boundary also parks this section's ambient light rig. A CSS
+    // animation is not paused when its element leaves the viewport — the
+    // compositor keeps producing a frame every vsync for the life of the tab —
+    // and the orbs and beams are large, permanently promoted layers (measured at
+    // 1440x900: 17 always-running elements covering 8,638,939px², 6.7x the
+    // viewport, most of it more than a screen away at any moment). `.anim-orb`
+    // and `.anim-beam` were already gated, but on the device *tier*, so the whole
+    // fix was inactive on the desktop where the stutter was measured. Visibility
+    // is the axis that actually matches the cost. See `.scene-idle` in index.css.
+    //
+    // No new observer and no scroll listener: this is the observer that already
+    // exists, and IntersectionObserver only fires on a boundary crossing, so the
+    // class write needs no epsilon guard the way the property writes below do.
     const visibility = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
+        el.classList.toggle('scene-idle', !visible);
       },
       { rootMargin: '25% 0px' }
     );
@@ -100,7 +131,23 @@ export default function useScene(ref, { pin = false } = {}) {
         el.style.setProperty('--p', p.toFixed(4));
       }
 
-      if (Math.abs(pc - lastPc) > EPSILON) {
+      // `--pc` has exactly two consumers, `.drift` and `.drift-media`, and both
+      // resolve to `transform: none` under `:root[data-quality='low']`. On a
+      // phone this write would therefore dirty style for a whole section subtree
+      // on every frame to feed a transform that no longer moves anything — and
+      // low tier is every phone in portrait, since `detectQuality` returns 'low'
+      // for `coarse && innerWidth < 900`.
+      //
+      // The tier is read inside the loop, never once at mount: `ParticleField`
+      // re-reads it every frame for exactly this reason, so a desktop window
+      // narrowed to phone width takes effect instead of keeping the desktop
+      // behaviour for the rest of the session.
+      //
+      // `lastPc` is deliberately NOT updated while skipping. A flip back to high
+      // tier then differs from the stale value by more than EPSILON and writes on
+      // the next frame, instead of being swallowed by the guard and leaving the
+      // drift frozen at whatever offset it held when the tier changed.
+      if (s.quality === 'high' && Math.abs(pc - lastPc) > EPSILON) {
         lastPc = pc;
         el.style.setProperty('--pc', pc.toFixed(4));
       }
@@ -121,7 +168,7 @@ export default function useScene(ref, { pin = false } = {}) {
         el.style.setProperty('--pp', pp.toFixed(4));
       }
 
-      smoothPp = smoothPp === null ? pp : approach(smoothPp, pp, SMOOTH_RATE, dt);
+      smoothPp = smoothPp === null ? pp : approach(smoothPp, pp, smooth, dt);
       if (Math.abs(smoothPp - lastPps) > EPSILON) {
         lastPps = smoothPp;
         el.style.setProperty('--pps', smoothPp.toFixed(4));
@@ -133,6 +180,9 @@ export default function useScene(ref, { pin = false } = {}) {
       resizeObserver.disconnect();
       visibility.disconnect();
       window.removeEventListener('resize', measure);
+      // The effect can re-run (pin/smooth change) on a node that stays mounted;
+      // without this the section could be left permanently parked.
+      el.classList.remove('scene-idle');
     };
-  }, [ref, pin]);
+  }, [ref, pin, smooth]);
 }

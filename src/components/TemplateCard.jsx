@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Eye } from 'lucide-react';
+import { ArrowRight, Eye } from 'lucide-react';
 import driftPx from '../lib/drift';
 import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
 
@@ -15,6 +15,17 @@ import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
  * Implemented with a stretched link (`after:inset-0` on the title anchor) rather
  * than an overlay element, so assistive tech sees exactly one link, named by the
  * story title, and the Preview button stays independently clickable.
+ *
+ * The "View" cue in the footer is decorative — a plain `aria-hidden` span, not a
+ * second link or button. It sits under the stretched link's `z-[1]` overlay, so
+ * it reads as the card's affordance while every click still lands on the one
+ * link. Promoting it to a real control would split the primary action again.
+ *
+ * The footer is pushed down with `mt-auto` rather than a fixed top margin, so
+ * every price in a grid row sits on the same baseline however many lines the
+ * title takes — the thing that makes a row of cards read as a shelf. That
+ * depends on the card filling its grid cell, which is why `h-full` has to be on
+ * all three nested nodes below.
  *
  * Three nested elements, each owning exactly one transform — do not collapse
  * them. The outer node carries the entrance reveal, whose
@@ -41,7 +52,7 @@ export default function TemplateCard({
       data-reveal="rise"
       style={{ '--reveal-delay': `${Math.min(index, 5) * 70}ms` }}
     >
-      <div className="drift" style={{ '--drift': driftPx(index) }}>
+      <div className="drift h-full" style={{ '--drift': driftPx(index) }}>
         <article className="group glass card-glow-trace card-lift relative flex h-full flex-col overflow-hidden rounded-[20px] transition-[border-color,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-pink-400/30">
           <div className="relative aspect-[4/3] overflow-hidden">
             <div className="drift-media">
@@ -94,7 +105,7 @@ export default function TemplateCard({
               {template.category}
             </p>
 
-            <h3 className="mt-2.5 text-[1.0625rem] font-semibold leading-snug tracking-[-0.015em] text-white">
+            <h3 className="mt-2.5 text-[1.125rem] font-semibold leading-snug tracking-[-0.02em] text-white">
               <Link
                 to={`/template/${template.id}`}
                 className="transition-colors duration-300 after:absolute after:inset-0 after:z-[1] after:content-[''] group-hover:text-pink-100"
@@ -103,19 +114,32 @@ export default function TemplateCard({
               </Link>
             </h3>
 
-            <p className="mt-2 line-clamp-2 text-[0.8125rem] leading-6 text-white/45">
+            <p className="mb-5 mt-2 line-clamp-2 text-[0.8125rem] leading-6 text-white/45">
               {template.description}
             </p>
 
-            <div className="mt-5 flex items-baseline gap-2 border-t border-white/[0.06] pt-4">
-              <span className="text-[1.0625rem] font-semibold tracking-tight text-white">
-                {formatUsdPrice(discountedPrice)}
-              </span>
-              {hasDiscount && (
-                <span className="text-[0.8125rem] text-white/30 line-through">
-                  {formatUsdPrice(originalPrice)}
+            {/* `mt-auto` on top of the paragraph's own `mb-5`: the margin sets the
+                minimum gap, the auto absorbs whatever slack the tallest card in
+                the row leaves over, so the price rail lands on one baseline. */}
+            <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+              <div className="flex items-baseline gap-2">
+                <span className="text-[1.25rem] font-semibold tabular-nums tracking-tight text-white">
+                  {formatUsdPrice(discountedPrice)}
                 </span>
-              )}
+                {hasDiscount && (
+                  <span className="text-[0.8125rem] tabular-nums text-white/30 line-through">
+                    {formatUsdPrice(originalPrice)}
+                  </span>
+                )}
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-medium text-white/40 transition-colors duration-300 group-hover:text-pink-200"
+              >
+                View
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </span>
             </div>
           </div>
         </article>

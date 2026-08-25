@@ -49,7 +49,7 @@ export default function ClosingScene() {
 
       <div className="shell relative text-center">
         <p className="type-micro text-pink-300/80" data-reveal="rise">
-          008 — One link away
+          006 — One link away
         </p>
 
         <div className="relative mt-9">

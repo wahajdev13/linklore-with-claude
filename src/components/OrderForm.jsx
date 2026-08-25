@@ -7,8 +7,13 @@ import useScrollLock from '../hooks/useScrollLock';
 
 const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
 
+// Only `border-color` and `background-color` differ between rest and focus, so
+// only those two are transitioned. `focus:ring-4` compiles to a `box-shadow`,
+// and a blanket `transition: all` was animating it on every focus of every field
+// — the one thing the performance contract forbids outright. The ring now
+// appears instantly, which is what the global `:focus-visible` outline does.
 const inputClass =
-  'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-[0.9375rem] text-white transition-all duration-300 placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10';
+  'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-[0.9375rem] text-white transition-[border-color,background-color] duration-300 placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10';
 const labelClass = 'type-micro mb-3 block text-white/40';
 const errorClass = 'mt-2 text-xs text-red-400';
 
@@ -338,12 +343,21 @@ export default function OrderForm({ templateName, displayedPrice }) {
               const active = form.option === value;
 
               return (
+                /* Narrowed from `all`. Enumerated across both branches:
+                   border-color, and background-color — the active branch drops
+                   `bg-white/[0.02]` for a gradient, so the colour resolves to
+                   transparent. `scale` rather than `transform`, because Tailwind
+                   v4's `scale-*` writes the `scale` property. Two things are
+                   deliberately absent: the active branch's `box-shadow` (the
+                   contract forbids transitioning it) and the gradient, which is
+                   `background-image` — a discrete property that never
+                   transitioned under `all` either. */
                 <button
                   key={value}
                   type="button"
                   aria-pressed={active}
                   onClick={() => setForm((f) => ({ ...f, option: value }))}
-                  className={`group relative overflow-hidden rounded-[20px] border p-5 text-left transition-all duration-300 active:scale-[0.98] ${
+                  className={`group relative overflow-hidden rounded-[20px] border p-5 text-left transition-[border-color,background-color,scale] duration-300 active:scale-[0.98] ${
                     active
                       ? 'border-pink-400/50 bg-[linear-gradient(160deg,rgba(236,72,153,0.18),rgba(124,58,237,0.12))] shadow-[0_20px_50px_-20px_rgba(236,72,153,0.6)]'
                       : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
@@ -383,12 +397,31 @@ export default function OrderForm({ templateName, displayedPrice }) {
         </div>
 
         {/* ── Customization fields ── */}
+        {/* `grid-template-rows` 0fr → 1fr, the same auto-height idiom the FAQ
+            accordion uses: it animates to the fields' intrinsic height without
+            measuring it in JS. The predecessor transitioned `max-height` to a
+            hardcoded `900px`, and that is a cap this content can walk toward:
+            measured 700px open at 390px wide and 724px at 320px, rising to
+            748px and 788px once `message` and `imageCount` both show their
+            validation message — 112px of headroom, on a height that content
+            rather than layout decides. Whatever passed 900px would have been
+            clipped by `overflow-hidden` with no way to scroll to it, so a
+            customer could have been left with an unreachable required field on
+            the page that closes the sale. Still a layout transition, named
+            explicitly rather than hidden inside `all`, and permitted for the
+            same reason as the FAQ's: click-driven, one panel, 500ms — not
+            welded to scroll. */}
         <div
-          className="overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{ maxHeight: isCustom ? '900px' : '0px', opacity: isCustom ? 1 : 0 }}
+          className="grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ gridTemplateRows: isCustom ? '1fr' : '0fr', opacity: isCustom ? 1 : 0 }}
         >
-          <div className="space-y-6 pt-2">
-            <div className="hairline" />
+          {/* The top gap is a margin on the first child, not padding on this
+              element. Padding is not clipped by `overflow-hidden`, so a `pt-2`
+              here survived the collapse and left an 8px sliver open under the
+              option cards at `0fr` (measured). A margin sits inside the box the
+              zero-height row clips. */}
+          <div className="space-y-6 overflow-hidden">
+            <div className="hairline mt-2" />
 
             <p className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3.5 text-[0.8125rem] leading-6 text-white/60">
               Final price is confirmed on WhatsApp once we&rsquo;ve read your
@@ -447,12 +480,20 @@ export default function OrderForm({ templateName, displayedPrice }) {
                   const active = form.imageCount === n;
 
                   return (
+                    /* Narrowed from `all`. Enumerated across both branches:
+                       color, border-color and background-color — the active
+                       branch swaps `bg-black/30` for a gradient, so the colour
+                       resolves to transparent — plus `scale` for the press,
+                       because Tailwind v4's `scale-*` writes the `scale`
+                       property, not `transform`. The active branch's
+                       `box-shadow` is left out: the contract forbids
+                       transitioning it. */
                     <button
                       key={n}
                       type="button"
                       aria-pressed={active}
                       onClick={() => setForm((f) => ({ ...f, imageCount: n }))}
-                      className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-all duration-300 active:scale-95 ${
+                      className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-[color,background-color,border-color,scale] duration-300 active:scale-95 ${
                         active
                           ? 'border-transparent bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-[0_12px_30px_-10px_rgba(236,72,153,0.8)]'
                           : 'border-white/[0.08] bg-black/30 text-white/45 hover:border-white/25 hover:text-white/80'
@@ -484,8 +525,10 @@ export default function OrderForm({ templateName, displayedPrice }) {
       {showConfirm &&
         createPortal(
           <div className="fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-6">
+          {/* No `backdrop-filter`: full-viewport, over a canvas that repaints
+              every frame (so the blur is never cached), under 85% opaque paint. */}
           <div
-            className="takeover-fade absolute inset-0 bg-[#04040a]/85 backdrop-blur-xl"
+            className="takeover-fade absolute inset-0 bg-[#04040a]/85"
             onClick={() => setShowConfirm(false)}
           />
 
@@ -495,7 +538,13 @@ export default function OrderForm({ templateName, displayedPrice }) {
             aria-label="Review your order"
             className="takeover-rise glass relative max-h-[90vh] w-full overflow-y-auto rounded-t-[28px] sm:max-w-lg sm:rounded-[28px]"
           >
-            <div className="sticky top-0 border-b border-white/[0.07] bg-[#0b0b12]/95 px-7 pb-5 pt-7 backdrop-blur-xl">
+            {/* No `backdrop-filter` on either sticky bar. Both are `bg-[#0b0b12]/95`
+                — 95% opaque, so a blur behind them was resolving 5% of the
+                surface — and both are sticky over a scrolling dialog, which is
+                the worst case for it: the backdrop changes every frame of every
+                scroll, so nothing can be cached and the blur is recomputed the
+                whole way down. */}
+            <div className="sticky top-0 border-b border-white/[0.07] bg-[#0b0b12]/95 px-7 pb-5 pt-7">
               <p className="type-micro text-pink-300">Almost there</p>
               <h3 className="type-editorial mt-3 text-2xl text-white">
                 Does this look right?
@@ -544,7 +593,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
               )}
             </div>
 
-            <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-white/[0.07] bg-[#0b0b12]/95 px-7 py-5 backdrop-blur-xl sm:flex-row">
+            <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-white/[0.07] bg-[#0b0b12]/95 px-7 py-5 sm:flex-row">
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}

@@ -7,8 +7,10 @@ import Tilt from '../fx/Tilt';
 import useCurrencyPricing from '../../hooks/useCurrencyPricing';
 import useTemplates from '../../hooks/useTemplates';
 import { getDiscountedUsdAmount } from '../../utils/currency';
+import { isReducedMotion, primeStage, stage, subscribe } from '../../lib/stage';
 
-const ROTATE_MS = 5600;
+/** Seconds between automatic advances. `subscribe` hands out `dt` in seconds. */
+const ROTATE_S = 5.6;
 const MAX_FEATURED = 4;
 
 /**
@@ -27,7 +29,36 @@ export default function FeaturedShowcase() {
   const frameRef = useRef(null);
   const stageRef = useRef(null);
   const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
+
+  /**
+   * Pause while the visitor is reading. A ref, not state: nothing in the render
+   * output depends on it, and as state it re-rendered the entire section on
+   * every pointer enter *and* every leave — which on a touch screen is twice
+   * per tap, since a touch fires `pointerenter` on contact and `pointerleave`
+   * on release.
+   */
+  const heldRef = useRef(false);
+
+  /**
+   * Whether the spotlight only ever moves when the visitor moves it.
+   *
+   * Decided once at init rather than in an effect, the way `CountUp` does it in
+   * `StatsRibbon`, so nothing has to correct state after the first paint.
+   *
+   * Low tier means every phone held in portrait — `detectQuality` returns 'low'
+   * for `coarse && innerWidth < 900` — and that is the point. Each automatic
+   * advance cross-fades two full-bleed image layers over 900ms and relayouts
+   * the indicator row for 500ms, every 5.6s, for as long as the section is on
+   * screen, on the device that can least afford it and is usually mid-scroll
+   * when it arrives. The dots and both arrows still work, so nothing is
+   * unreachable — the carousel just waits to be asked.
+   */
+  const [manualOnly] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    if (isReducedMotion()) return true;
+    primeStage();
+    return stage.quality !== 'high';
+  });
 
   const featured = templates.slice(0, MAX_FEATURED);
   const count = featured.length;
@@ -35,23 +66,42 @@ export default function FeaturedShowcase() {
   // Only cycle while the scene is actually on screen and nobody is interacting.
   useEffect(() => {
     const node = stageRef.current;
-    if (!node || count < 2 || held) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return undefined;
-    }
+    if (!node || count < 2 || manualOnly) return undefined;
 
-    let timer = null;
+    let unsubscribe = null;
+    let elapsed = 0;
+
+    const stop = () => {
+      unsubscribe?.();
+      unsubscribe = null;
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !timer) {
-          timer = setInterval(
-            () => setActive((current) => (current + 1) % count),
-            ROTATE_MS
-          );
-        } else if (!entry.isIntersecting && timer) {
-          clearInterval(timer);
-          timer = null;
+        if (!entry.isIntersecting) {
+          stop();
+          return;
         }
+        if (unsubscribe) return;
+
+        elapsed = 0;
+        // The site's one rAF conductor instead of a second clock. `setInterval`
+        // kept running in a background tab — throttled to ~1Hz, but still
+        // firing, so a tab left open advanced the carousel and re-rendered the
+        // section against a page nobody was looking at. rAF simply does not run
+        // there, so that stops being a case to handle.
+        unsubscribe = subscribe((s, dt) => {
+          // Read the pause flag here rather than closing over it. It used to sit
+          // in this effect's dependency array, so every hover tore down the
+          // IntersectionObserver and built a new one — and `observe()` on a
+          // fresh observer schedules an intersection computation, so the cost
+          // was paid on the enter and again on the leave.
+          if (heldRef.current) return;
+          elapsed += dt;
+          if (elapsed < ROTATE_S) return;
+          elapsed = 0;
+          setActive((current) => (current + 1) % count);
+        });
       },
       { threshold: 0.35 }
     );
@@ -60,9 +110,9 @@ export default function FeaturedShowcase() {
 
     return () => {
       observer.disconnect();
-      if (timer) clearInterval(timer);
+      stop();
     };
-  }, [count, held]);
+  }, [count, manualOnly]);
 
   const step = (delta) => {
     setActive((current) => (current + delta + count) % count);
@@ -135,10 +185,18 @@ export default function FeaturedShowcase() {
 
           <div
             className="relative mt-6"
-            onPointerEnter={() => setHeld(true)}
-            onPointerLeave={() => setHeld(false)}
-            onFocusCapture={() => setHeld(true)}
-            onBlurCapture={() => setHeld(false)}
+            onPointerEnter={() => {
+              heldRef.current = true;
+            }}
+            onPointerLeave={() => {
+              heldRef.current = false;
+            }}
+            onFocusCapture={() => {
+              heldRef.current = true;
+            }}
+            onBlurCapture={() => {
+              heldRef.current = false;
+            }}
           >
             {/* The frame itself: perspective on entry, driven by pinned scroll.
                 Width is capped by the height left over after the header, the
@@ -290,9 +348,26 @@ export default function FeaturedShowcase() {
                     // 14px wide, which is not a target.
                     className="group flex h-11 items-center px-5"
                   >
+                    {/* `width`, and deliberately not a transform. `scaleX` is
+                        the obvious substitute and is wrong here: the bar is
+                        `rounded-full`, so squeezing a 40px pill to 6px squeezes
+                        its 3px corner radius with it and the inactive dots stop
+                        being round. Reserving a constant 40px footprint instead
+                        would leave four dots 74px apart, which is a different
+                        design. So the size change stays on `width` — four flex
+                        items in a ~350px row, 500ms, and after the gate above it
+                        only ever runs on a tap on a device that reported high
+                        tier. What it must not stay is `all`, which also enrolled
+                        the gradient and every inherited property on the way past.
+                        The row does not shift while it runs: both bars carry the
+                        same duration and easing, so the outgoing one loses
+                        exactly what the incoming one gains and the arrows either
+                        side hold still. `background-color` is the white/20
+                        fading out — the pink is a `background-image`, and an
+                        image cannot interpolate with none, so it swaps. */}
                     <span
                       aria-hidden="true"
-                      className={`block h-1.5 rounded-full transition-all duration-500 ${
+                      className={`block h-1.5 rounded-full transition-[width,background-color] duration-500 ${
                         index === active
                           ? 'w-10 bg-gradient-to-r from-pink-400 to-purple-500'
                           : 'w-1.5 bg-white/20 group-hover:bg-white/40'

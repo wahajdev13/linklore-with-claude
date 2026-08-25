@@ -279,6 +279,8 @@ export default function TemplatePage() {
                         <img
                           src={template.thumbnail}
                           alt={template.title}
+                          loading="eager"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -303,7 +305,7 @@ export default function TemplatePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="expand"
-                    className="sheen mt-7 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-pink-500/25 bg-pink-500/[0.06] px-8 py-4 text-sm font-semibold text-pink-200 transition-all duration-300 hover:-translate-y-0.5 hover:border-pink-400/50 hover:bg-pink-500/[0.12] active:scale-95"
+                    className="sheen mt-7 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-pink-500/25 bg-pink-500/[0.06] px-8 py-4 text-sm font-semibold text-pink-200 transition-[translate,scale,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-pink-400/50 hover:bg-pink-500/[0.12] active:scale-95"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Open the live demo
@@ -363,7 +365,13 @@ export default function TemplatePage() {
                     </span>
                   ))}
                   <span className="flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[11px] text-white/50">
-                    <img src={paypalLogo} alt="" className="h-3.5 w-3.5 opacity-80" />
+                    <img
+                      src={paypalLogo}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-3.5 w-3.5 opacity-80"
+                    />
                     PayPal
                   </span>
                 </div>
