@@ -18,7 +18,7 @@ There is no test runner, no TypeScript, and no CI config — verification is `np
 
 ### Environment
 
-- `.env` (gitignored) may define `VITE_EXCHANGE_API_KEY` for exchangerate-api.com v6. Without it, non-USD conversion throws and `selectCurrencyByCountry` silently falls back to the USD context — prices still render, just never localized.
+- `.env` (gitignored) may define `VITE_EXCHANGE_API_KEY` for exchangerate-api.com v6. It is optional: without it (or if the keyed request fails), conversion falls back to the same provider's keyless `open.er-api.com/v6/latest/USD` endpoint, whose rates live under `rates` rather than `conversion_rates`. If both fail, `selectCurrencyByCountry` silently falls back to the USD context — prices still render, just never localized.
 - Firebase config is hardcoded in `src/firebase.js` (project `linklore-v1`), not env-driven.
 
 ## Architecture

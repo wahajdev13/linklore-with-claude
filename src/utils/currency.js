@@ -192,27 +192,44 @@ async function fetchJsonWithTimeout(url, timeoutMs) {
   }
 }
 
+/**
+ * The keyless endpoint of the same provider. Same base currency (USD) and the
+ * same rates object, under `rates` instead of `conversion_rates`. Used as a
+ * fallback so conversion works without any env setup — before this existed,
+ * a missing VITE_EXCHANGE_API_KEY made every non-USD selection silently
+ * resolve back to USD and the nav converter appeared dead.
+ */
+const OPEN_RATE_ENDPOINT = "https://open.er-api.com/v6/latest/USD";
+
+async function extractRate(data, currencyCode, ratesKey) {
+  const rate = Number(data?.[ratesKey]?.[currencyCode]);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    throw new Error(`Missing exchange rate for ${currencyCode}`);
+  }
+  return rate;
+}
+
 async function fetchExchangeRate(currencyCode) {
   if (currencyCode === "USD") {
     return 1;
   }
 
   const apiKey = import.meta.env.VITE_EXCHANGE_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing VITE_EXCHANGE_API_KEY");
+
+  if (apiKey) {
+    try {
+      const data = await fetchJsonWithTimeout(
+        `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`,
+        EXCHANGE_RATE_TIMEOUT_MS
+      );
+      return extractRate(data, currencyCode, "conversion_rates");
+    } catch {
+      // Fall through to the keyless endpoint rather than failing the selection.
+    }
   }
 
-  const data = await fetchJsonWithTimeout(
-    `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`,
-    EXCHANGE_RATE_TIMEOUT_MS
-  );
-
-  const rate = Number(data?.conversion_rates?.[currencyCode]);
-  if (!Number.isFinite(rate) || rate <= 0) {
-    throw new Error(`Missing exchange rate for ${currencyCode}`);
-  }
-
-  return rate;
+  const data = await fetchJsonWithTimeout(OPEN_RATE_ENDPOINT, EXCHANGE_RATE_TIMEOUT_MS);
+  return extractRate(data, currencyCode, "rates");
 }
 
 export async function getCurrencyContext() {
