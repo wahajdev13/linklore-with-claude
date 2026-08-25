@@ -202,8 +202,11 @@ export default function TemplatePage() {
           <div className="mt-10 grid grid-cols-12 items-end gap-y-10">
             <div className="col-span-12 lg:col-span-8">
               {template.accent && (
+                /* Neutral. The hero already spends its one accent on the discount
+                   pill under the price, which is the chip a buyer is here for; a
+                   second pink chip 200px above it just split the emphasis. */
                 <span
-                  className="type-micro inline-block rounded-full border border-pink-400/25 bg-pink-500/10 px-3.5 py-2 text-pink-200"
+                  className="type-micro inline-block rounded-full border border-white/[0.12] bg-white/[0.03] px-3.5 py-2 text-white/60"
                   data-reveal="rise"
                   style={{ '--reveal-delay': '80ms' }}
                 >
@@ -236,7 +239,12 @@ export default function TemplatePage() {
                   )}
                 </div>
                 {hasDiscount && (
-                  <span className="type-micro mt-4 inline-block rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-1.5 text-white">
+                  /* An outline chip, not a filled pink → purple pill. The number
+                     beside it is already the largest thing on the page; a saturated
+                     fill here made the discount shout over the price it discounts.
+                     pink-200 as ink rather than white on accent — at this size the
+                     accent fill would be the third one in the column. */
+                  <span className="type-micro mt-4 inline-block rounded-full border border-pink-400/30 px-3 py-1.5 text-pink-200">
                     −{template.discount}% today
                   </span>
                 )}
@@ -300,25 +308,37 @@ export default function TemplatePage() {
                 </Tilt>
 
                 {template.liveDemoUrl && (
+                  /* Neutral outline, not a pink-tinted one. This is the secondary
+                     action on the page — the primary is the order form's submit,
+                     two columns over — and two pink buttons is two primaries.
+                     `color` is now named in the transition list because the hover
+                     state changes it; `translate` and `scale` are named rather than
+                     `transform`, since that is what Tailwind v4's `-translate-y-*`
+                     and `scale-*` actually write. */
                   <a
                     href={template.liveDemoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="expand"
-                    className="sheen mt-7 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-pink-500/25 bg-pink-500/[0.06] px-8 py-4 text-sm font-semibold text-pink-200 transition-[translate,scale,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-pink-400/50 hover:bg-pink-500/[0.12] active:scale-95"
+                    className="sheen mt-7 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/[0.12] bg-white/[0.03] px-8 py-4 text-sm font-semibold text-white/80 transition-[translate,scale,border-color,background-color,color] duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06] hover:text-white active:scale-95"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Open the live demo
                   </a>
                 )}
 
+                {/* `.surface-quiet`, a tier *below* `.glass`: supporting detail
+                    around the preview, not another panel competing with it. Before
+                    the tiers existed every surface in this column computed the same
+                    fill, so the 456x1102 order form and this 456x189 strip of perks
+                    were the same shade of dark grey. */}
                 <ul className="mt-8 grid gap-3 sm:grid-cols-3">
                   {PERKS.map(({ text, icon: Icon }) => (
                     <li
                       key={text}
-                      className="glass flex flex-col gap-3 rounded-2xl p-4 text-[0.8125rem] leading-6 text-white/55"
+                      className="surface-quiet flex flex-col gap-3 rounded-2xl p-4 text-[0.8125rem] leading-6 text-white/55"
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-pink-400" aria-hidden="true" />
+                      <Icon className="h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
                       {text}
                     </li>
                   ))}
@@ -328,13 +348,13 @@ export default function TemplatePage() {
 
             {/* Right: what's included, then the order form */}
             <div className="space-y-7 lg:col-span-5">
-              <section className="glass rounded-[28px] p-7">
-                <p className="type-micro text-pink-300">What you get</p>
+              <section className="surface-quiet rounded-[28px] p-7">
+                <p className="type-micro text-white/30">What you get</p>
                 <ul className="mt-6 space-y-4">
                   {INCLUDED.map((item) => (
                     <li key={item} className="flex items-start gap-3">
                       <CheckCheck
-                        className="mt-1 h-4 w-4 shrink-0 text-pink-400"
+                        className="mt-1 h-4 w-4 shrink-0 text-white/35"
                         aria-hidden="true"
                       />
                       <span className="text-[0.875rem] leading-7 text-white/60">
@@ -350,7 +370,7 @@ export default function TemplatePage() {
                 displayedPrice={formatUsdPrice(displayedPrice)}
               />
 
-              <section className="glass rounded-[28px] p-6">
+              <section className="surface-quiet rounded-[28px] p-6">
                 <p className="type-micro mb-5 text-center text-white/30">
                   Accepted payment methods
                 </p>
@@ -394,7 +414,7 @@ export default function TemplatePage() {
           <div className="shell relative">
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div>
-                <p className="type-micro text-pink-300/80" data-reveal="rise">
+                <p className="type-micro text-white/30" data-reveal="rise">
                   Keep looking
                 </p>
                 <h2

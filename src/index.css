@@ -33,6 +33,13 @@
   --color-orchid: #a855f7;
   --color-iris: #8b5cf6;
 
+  /* The one flat fill for a filled action, replacing the three-stop
+     pink → fuchsia → purple gradient that sat on every primary button.
+     Deeper than `blush` on purpose: white text on #ec4899 measures 3.53:1,
+     under AA, while this measures 4.54:1. It is a *fill* colour only — as ink
+     it reads 4.25:1 on the void, so small accent text stays pink-300. */
+  --color-accent: #d6337d;
+
   /* Two easings for everything. Cinema decelerates, drama is a hard in-out. */
   --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drama: cubic-bezier(0.83, 0, 0.17, 1);
@@ -556,6 +563,34 @@
   .glass-blur {
     backdrop-filter: blur(22px) saturate(150%);
     -webkit-backdrop-filter: blur(22px) saturate(150%);
+  }
+
+  /* ── Two more surface tiers ──
+     On a #04040a page, elevation is luminance: a drop shadow has almost nothing
+     to darken against, so a card can only read as raised by being lighter than
+     what surrounds it. `.glass` is one tier, and it is used 32 times across 13
+     files — so the product page's hierarchy is built by adding tiers around it
+     rather than by editing it.
+
+     Measured before this existed: all nine surfaces on /template/:id computed
+     the same rgba(18,18,26,0.72) fill and rgba(255,255,255,0.07) border, so the
+     456x1102 order form that closes the sale was indistinguishable from the
+     456x189 payment-logo strip. Composited over the void the four tiers now
+     resolve to roughly #08080e → #12121b → #23232f, with inputs stepping back
+     *down* to black/35 as wells inside the top one. */
+  .surface-quiet {
+    background: rgba(11, 11, 17, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.045);
+  }
+
+  .surface-lift {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.062), rgba(255, 255, 255, 0.012)),
+      rgba(24, 24, 34, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 32px 90px -40px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 
   .hairline {

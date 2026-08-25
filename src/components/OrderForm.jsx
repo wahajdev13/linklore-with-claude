@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { Check, FileText, MessageCircle } from 'lucide-react';
+import { Check, ChevronDown, FileText, MessageCircle } from 'lucide-react';
 import { db } from '../firebase';
 import useScrollLock from '../hooks/useScrollLock';
+import { CURRENCY_OPTIONS } from '../utils/currency';
 
 const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
+
+// The country list is the five markets the currency picker already knows, plus
+// an escape hatch that reveals a text field — a customer outside those five must
+// still be able to order. The select deliberately starts *unselected* rather
+// than prefilled from the currency context: that context defaults to USA for
+// anyone who dismissed the first-visit prompt, so prefilling would write "USA"
+// into the orders collection as though the customer had said it.
+const OTHER_COUNTRY = 'Other';
+const COUNTRY_NAMES = [
+  ...CURRENCY_OPTIONS.map((option) => option.countryName),
+  OTHER_COUNTRY,
+];
 
 // Only `border-color` and `background-color` differ between rest and focus, so
 // only those two are transitioned. `focus:ring-4` compiles to a `box-shadow`,
@@ -14,8 +27,47 @@ const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
 // appears instantly, which is what the global `:focus-visible` outline does.
 const inputClass =
   'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-[0.9375rem] text-white transition-[border-color,background-color] duration-300 placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10';
+const selectClass = `${inputClass} cursor-pointer appearance-none pr-11`;
 const labelClass = 'type-micro mb-3 block text-white/40';
 const errorClass = 'mt-2 text-xs text-red-400';
+
+/* Both states are marked at field level, which is the pairing Baymard measures
+   as safest. Marking only the optional ones — what this form did — leads 32% of
+   users into a validation error from skipping a required field they had no way
+   to identify. The asterisk is aria-hidden because `aria-required` on the field
+   already carries it to assistive tech, and pink-400 rather than the accent
+   fill: 11px accent ink measures 4.25:1 on the void. */
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ml-1 text-pink-400/70">
+      *
+    </span>
+  );
+}
+
+function OptionalMark() {
+  return (
+    <span className="normal-case tracking-normal text-white/25">(optional)</span>
+  );
+}
+
+/* A titled passage rather than one unbroken list of eight fields. Grouping only
+   — no step state, no routing, nothing gated behind a "next" button. */
+function Passage({ step, title, id, children }) {
+  return (
+    <section aria-labelledby={id}>
+      <div className="flex items-baseline gap-3.5">
+        <span aria-hidden="true" className="type-micro text-white/20">
+          {step}
+        </span>
+        <h3 id={id} className="type-editorial text-[1.375rem] leading-none text-white/90">
+          {title}
+        </h3>
+      </div>
+      <div className="mt-7">{children}</div>
+    </section>
+  );
+}
 
 export default function OrderForm({ templateName, displayedPrice }) {
   const [form, setForm] = useState({
@@ -23,6 +75,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
     phone: '',
     email: '',
     country: '',
+    countryOther: '',
     option: 'none', // 'none' | 'custom'
     noCustomizationRecipientName: '',
     message: '',
@@ -39,6 +92,13 @@ export default function OrderForm({ templateName, displayedPrice }) {
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
   const isCustom = form.option === 'custom';
+  const isOtherCountry = form.country === OTHER_COUNTRY;
+
+  // One country string for the record, the message and the review — so the
+  // "Other" text field can never disagree with what the customer confirmed.
+  const resolvedCountry = isOtherCountry
+    ? form.countryOther.trim()
+    : form.country;
 
   // While the review dialog is open, close on Escape and stop the page behind
   // it from scrolling.
@@ -74,7 +134,12 @@ export default function OrderForm({ templateName, displayedPrice }) {
       e.email = 'Please enter a valid email address.';
     }
 
-    if (!form.country.trim()) e.country = 'Country is required.';
+    if (!form.country.trim()) {
+      e.country = 'Please choose your country.';
+    } else if (isOtherCountry && !form.countryOther.trim()) {
+      e.countryOther = 'Please type your country.';
+    }
+
     if (isCustom) {
       if (!form.message.trim()) e.message = 'Message / letter is required.';
       if (!form.imageCount) e.imageCount = 'Please select how many images you will send.';
@@ -92,7 +157,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
       `Name: ${form.fullName}`,
       `Phone: ${form.phone}`,
       `Email: ${form.email.trim() || 'Not provided'}`,
-      `Country: ${form.country}`,
+      `Country: ${resolvedCountry}`,
     ];
 
     if (displayedPrice) {
@@ -152,7 +217,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
       fullName: form.fullName,
       phone: form.phone,
       email: form.email,
-      country: form.country,
+      country: resolvedCountry,
       option: form.option,
       recipientName: isCustom ? '' : form.noCustomizationRecipientName,
       message: isCustom ? form.message : '',
@@ -168,21 +233,21 @@ export default function OrderForm({ templateName, displayedPrice }) {
     setSubmitted(false);
     setSentUrl('');
     setForm({
-      fullName: '', phone: '', email: '', country: '', option: 'none',
-      noCustomizationRecipientName: '', message: '', colorTheme: '',
-      specialRequest: '', imageCount: null,
+      fullName: '', phone: '', email: '', country: '', countryOther: '',
+      option: 'none', noCustomizationRecipientName: '', message: '',
+      colorTheme: '', specialRequest: '', imageCount: null,
     });
     setErrors({});
   };
 
   if (submitted) {
     return (
-      <div className="glass flex min-h-[420px] flex-col items-center justify-center gap-5 rounded-[28px] p-10 text-center md:p-12">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 shadow-[0_10px_30px_rgba(34,197,94,0.18)]">
+      <div className="surface-lift flex min-h-[420px] flex-col items-center justify-center gap-5 rounded-[28px] p-10 text-center md:p-12">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15">
           <Check className="h-8 w-8 text-emerald-400" strokeWidth={2.5} />
         </div>
 
-        <p className="type-micro text-pink-300">Order received</p>
+        <p className="type-micro text-white/30">Order received</p>
         <h3 className="type-editorial text-3xl leading-tight text-white">
           One last step on WhatsApp
         </h3>
@@ -198,7 +263,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
           href={sentUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="sheen mt-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-7 py-4 text-sm font-semibold text-white shadow-[0_20px_50px_-18px_rgba(236,72,153,0.9)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
+          className="sheen mt-1 flex items-center justify-center gap-2 rounded-2xl bg-accent px-7 py-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
         >
           <MessageCircle className="h-4 w-4 shrink-0" />
           Didn&rsquo;t open? Tap to open WhatsApp
@@ -216,8 +281,13 @@ export default function OrderForm({ templateName, displayedPrice }) {
   }
 
   return (
-    <div className="glass rounded-[28px] p-7 md:p-9">
-      <p className="type-micro mb-4 text-pink-300">Place your order</p>
+    <div className="surface-lift rounded-[28px] p-7 md:p-9">
+      {/* Muted from `text-pink-300`. Every eyebrow on the page is now the same
+          quiet grey — the numerals on the passages below, the dialog's, this one —
+          so the accent is spent in exactly one place per screen: the filled
+          action. The price below stays pink-200 because it is data, not
+          decoration. */}
+      <p className="type-micro mb-4 text-white/30">Place your order</p>
       <h2 className="type-editorial text-3xl leading-tight text-white">
         How would you like it built?
       </h2>
@@ -232,99 +302,156 @@ export default function OrderForm({ templateName, displayedPrice }) {
         ) : null}
       </p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-10 space-y-8">
-        {/* ── Contact ── */}
-        <div className="space-y-6">
-          <div data-field="fullName">
-            <label className={labelClass} htmlFor="order-name">
-              Full name
-            </label>
-            <input
-              id="order-name"
-              type="text"
-              value={form.fullName}
-              onChange={set('fullName')}
-              placeholder="John Doe"
-              className={inputClass}
-            />
-            {errors.fullName && <p className={errorClass}>{errors.fullName}</p>}
-          </div>
-
-          <div data-field="phone">
-            <label className={labelClass} htmlFor="order-phone">
-              WhatsApp number
-            </label>
-            <input
-              id="order-phone"
-              type="tel"
-              inputMode="tel"
-              value={form.phone}
-              onChange={set('phone')}
-              placeholder="+92 301 2895948"
-              className={inputClass}
-            />
-            {errors.phone ? (
-              <p className={errorClass}>{errors.phone}</p>
-            ) : (
-              <p className="mt-2 text-xs text-white/25">
-                Include your country code — this is how we reach you.
-              </p>
-            )}
-          </div>
-
-          <div data-field="email">
-            <label className={labelClass} htmlFor="order-email">
-              Email <span className="normal-case tracking-normal text-white/25">(optional)</span>
-            </label>
-            <input
-              id="order-email"
-              type="email"
-              value={form.email}
-              onChange={set('email')}
-              placeholder="john@example.com"
-              className={inputClass}
-            />
-            {errors.email && <p className={errorClass}>{errors.email}</p>}
-          </div>
-
-          <div data-field="country">
-            <label className={labelClass} htmlFor="order-country">
-              Country
-            </label>
-            <input
-              id="order-country"
-              type="text"
-              value={form.country}
-              onChange={set('country')}
-              placeholder="United States"
-              className={inputClass}
-            />
-            {errors.country && <p className={errorClass}>{errors.country}</p>}
-          </div>
-
-          {!isCustom && (
-            <div data-field="noCustomizationRecipientName">
-              <label className={labelClass} htmlFor="order-recipient">
-                Recipient name
+      <form onSubmit={handleSubmit} noValidate className="mt-9 space-y-9">
+        <Passage step="01" title="About you" id="order-about">
+          <div className="space-y-6">
+            <div data-field="fullName">
+              <label className={labelClass} htmlFor="order-name">
+                Full name
+                <RequiredMark />
               </label>
               <input
-                id="order-recipient"
+                id="order-name"
                 type="text"
-                value={form.noCustomizationRecipientName}
-                onChange={set('noCustomizationRecipientName')}
-                placeholder="Who is this website for?"
+                value={form.fullName}
+                onChange={set('fullName')}
+                placeholder="John Doe"
+                aria-required="true"
+                aria-invalid={errors.fullName ? true : undefined}
+                aria-describedby={errors.fullName ? 'order-name-error' : undefined}
                 className={inputClass}
               />
-              {errors.noCustomizationRecipientName && (
-                <p className={errorClass}>{errors.noCustomizationRecipientName}</p>
+              {errors.fullName && (
+                <p id="order-name-error" className={errorClass}>
+                  {errors.fullName}
+                </p>
               )}
             </div>
-          )}
-        </div>
 
-        {/* ── Customization choice ── */}
-        <div>
-          <p className={labelClass}>Customization</p>
+            <div data-field="phone">
+              <label className={labelClass} htmlFor="order-phone">
+                WhatsApp number
+                <RequiredMark />
+              </label>
+              <input
+                id="order-phone"
+                type="tel"
+                inputMode="tel"
+                value={form.phone}
+                onChange={set('phone')}
+                placeholder="+92 301 2895948"
+                aria-required="true"
+                aria-invalid={errors.phone ? true : undefined}
+                aria-describedby="order-phone-note"
+                className={inputClass}
+              />
+              {errors.phone ? (
+                <p id="order-phone-note" className={errorClass}>
+                  {errors.phone}
+                </p>
+              ) : (
+                <p id="order-phone-note" className="mt-2 text-xs text-white/25">
+                  Include your country code — this is how we reach you.
+                </p>
+              )}
+            </div>
+
+            <div data-field="email">
+              <label className={labelClass} htmlFor="order-email">
+                Email <OptionalMark />
+              </label>
+              <input
+                id="order-email"
+                type="email"
+                value={form.email}
+                onChange={set('email')}
+                placeholder="john@example.com"
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? 'order-email-error' : undefined}
+                className={inputClass}
+              />
+              {errors.email && (
+                <p id="order-email-error" className={errorClass}>
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div data-field="country">
+              <label className={labelClass} htmlFor="order-country">
+                Country
+                <RequiredMark />
+              </label>
+              {/* `appearance-none` plus an absolutely positioned chevron, because
+                  the native arrow is drawn in the OS accent and cannot be
+                  restyled. Each <option> carries its own dark fill: the popup is
+                  rendered by the OS, and without it the list opens white on
+                  several platforms. */}
+              <div className="relative">
+                <select
+                  id="order-country"
+                  value={form.country}
+                  onChange={set('country')}
+                  aria-required="true"
+                  aria-invalid={errors.country ? true : undefined}
+                  aria-describedby={errors.country ? 'order-country-error' : undefined}
+                  className={`${selectClass} ${form.country ? '' : 'text-white/30'}`}
+                >
+                  <option value="" disabled className="bg-[#0b0b12] text-white/40">
+                    Select your country
+                  </option>
+                  {COUNTRY_NAMES.map((name) => (
+                    <option key={name} value={name} className="bg-[#0b0b12] text-white">
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30"
+                />
+              </div>
+              {errors.country && (
+                <p id="order-country-error" className={errorClass}>
+                  {errors.country}
+                </p>
+              )}
+            </div>
+
+            {/* The escape hatch. Rendered only when it is the answer, so the
+                five-market list stays a two-tap choice for everyone else. */}
+            {isOtherCountry && (
+              <div data-field="countryOther">
+                <label className={labelClass} htmlFor="order-country-other">
+                  Which country?
+                  <RequiredMark />
+                </label>
+                <input
+                  id="order-country-other"
+                  type="text"
+                  value={form.countryOther}
+                  onChange={set('countryOther')}
+                  placeholder="Type your country"
+                  aria-required="true"
+                  aria-invalid={errors.countryOther ? true : undefined}
+                  aria-describedby={
+                    errors.countryOther ? 'order-country-other-error' : undefined
+                  }
+                  className={inputClass}
+                />
+                {errors.countryOther && (
+                  <p id="order-country-other-error" className={errorClass}>
+                    {errors.countryOther}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </Passage>
+
+        <div className="hairline" />
+
+        <Passage step="02" title="How it&rsquo;s built" id="order-build">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {[
               {
@@ -344,14 +471,18 @@ export default function OrderForm({ templateName, displayedPrice }) {
 
               return (
                 /* Narrowed from `all`. Enumerated across both branches:
-                   border-color, and background-color — the active branch drops
-                   `bg-white/[0.02]` for a gradient, so the colour resolves to
-                   transparent. `scale` rather than `transform`, because Tailwind
-                   v4's `scale-*` writes the `scale` property. Two things are
-                   deliberately absent: the active branch's `box-shadow` (the
-                   contract forbids transitioning it) and the gradient, which is
-                   `background-image` — a discrete property that never
-                   transitioned under `all` either. */
+                   border-color, background-color and `scale` — the last spelled
+                   out rather than folded into `transform`, because Tailwind v4's
+                   `scale-*` writes the standalone `scale` property. The active
+                   branch's `box-shadow` is deliberately absent from the list, and
+                   now from the element: a `0 20px 50px -20px` pink bloom under a
+                   card whose only job is to say "chosen" is the loudest thing on
+                   a page that is meant to read as quiet. A flat tint plus a
+                   brighter edge says the same in one shade. It also means both
+                   branches carry a real `background-color`, so that entry in the
+                   transition list finally has something to interpolate — the
+                   gradient it replaced was `background-image`, a discrete
+                   property that never transitioned under `all` either. */
                 <button
                   key={value}
                   type="button"
@@ -359,12 +490,12 @@ export default function OrderForm({ templateName, displayedPrice }) {
                   onClick={() => setForm((f) => ({ ...f, option: value }))}
                   className={`group relative overflow-hidden rounded-[20px] border p-5 text-left transition-[border-color,background-color,scale] duration-300 active:scale-[0.98] ${
                     active
-                      ? 'border-pink-400/50 bg-[linear-gradient(160deg,rgba(236,72,153,0.18),rgba(124,58,237,0.12))] shadow-[0_20px_50px_-20px_rgba(236,72,153,0.6)]'
+                      ? 'border-pink-400/45 bg-pink-500/[0.10]'
                       : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
                   }`}
                 >
                   {active && (
-                    <span className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600">
+                    <span className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full bg-accent">
                       <Check className="h-3 w-3 text-white" strokeWidth={3} />
                     </span>
                   )}
@@ -394,124 +525,182 @@ export default function OrderForm({ templateName, displayedPrice }) {
               );
             })}
           </div>
-        </div>
 
-        {/* ── Customization fields ── */}
-        {/* `grid-template-rows` 0fr → 1fr, the same auto-height idiom the FAQ
-            accordion uses: it animates to the fields' intrinsic height without
-            measuring it in JS. The predecessor transitioned `max-height` to a
-            hardcoded `900px`, and that is a cap this content can walk toward:
-            measured 700px open at 390px wide and 724px at 320px, rising to
-            748px and 788px once `message` and `imageCount` both show their
-            validation message — 112px of headroom, on a height that content
-            rather than layout decides. Whatever passed 900px would have been
-            clipped by `overflow-hidden` with no way to scroll to it, so a
-            customer could have been left with an unreachable required field on
-            the page that closes the sale. Still a layout transition, named
-            explicitly rather than hidden inside `all`, and permitted for the
-            same reason as the FAQ's: click-driven, one panel, 500ms — not
-            welded to scroll. */}
-        <div
-          className="grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{ gridTemplateRows: isCustom ? '1fr' : '0fr', opacity: isCustom ? 1 : 0 }}
-        >
-          {/* The top gap is a margin on the first child, not padding on this
-              element. Padding is not clipped by `overflow-hidden`, so a `pt-2`
-              here survived the collapse and left an 8px sliver open under the
-              option cards at `0fr` (measured). A margin sits inside the box the
-              zero-height row clips. */}
-          <div className="space-y-6 overflow-hidden">
-            <div className="hairline mt-2" />
-
-            <p className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3.5 text-[0.8125rem] leading-6 text-white/60">
-              Final price is confirmed on WhatsApp once we&rsquo;ve read your
-              customization.
-            </p>
-
-            <div data-field="message">
-              <label className={labelClass} htmlFor="order-message">
-                Message / letter in your words
-              </label>
-              <textarea
-                id="order-message"
-                rows={4}
-                value={form.message}
-                onChange={set('message')}
-                placeholder="Write the message or letter you'd like on the website..."
-                className={`${inputClass} resize-none`}
-              />
-              {errors.message && <p className={errorClass}>{errors.message}</p>}
-            </div>
-
-            <div>
-              <label className={labelClass} htmlFor="order-theme">
-                Colour theme{' '}
-                <span className="normal-case tracking-normal text-white/25">(optional)</span>
+          {/* Moved down out of "About you", which is about the buyer. This is the
+              one field whose relevance depends on the choice directly above it —
+              with customization on, the recipient's name is asked inside the
+              panel instead, so it is only rendered on the branch that needs it. */}
+          {!isCustom && (
+            <div className="mt-6" data-field="noCustomizationRecipientName">
+              <label className={labelClass} htmlFor="order-recipient">
+                Recipient name
+                <RequiredMark />
               </label>
               <input
-                id="order-theme"
+                id="order-recipient"
                 type="text"
-                value={form.colorTheme}
-                onChange={set('colorTheme')}
-                placeholder="e.g. soft pink & gold, deep blue..."
+                value={form.noCustomizationRecipientName}
+                onChange={set('noCustomizationRecipientName')}
+                placeholder="Who is this website for?"
+                aria-required="true"
+                aria-invalid={errors.noCustomizationRecipientName ? true : undefined}
+                aria-describedby={
+                  errors.noCustomizationRecipientName ? 'order-recipient-error' : undefined
+                }
                 className={inputClass}
               />
+              {errors.noCustomizationRecipientName && (
+                <p id="order-recipient-error" className={errorClass}>
+                  {errors.noCustomizationRecipientName}
+                </p>
+              )}
             </div>
+          )}
 
-            <div>
-              <label className={labelClass} htmlFor="order-request">
-                Special request{' '}
-                <span className="normal-case tracking-normal text-white/25">(optional)</span>
-              </label>
-              <textarea
-                id="order-request"
-                rows={3}
-                value={form.specialRequest}
-                onChange={set('specialRequest')}
-                placeholder="Anything else you'd like us to know..."
-                className={`${inputClass} resize-none`}
-              />
-            </div>
+          {/* ── Customization fields ── */}
+          {/* `grid-template-rows` 0fr → 1fr, the same auto-height idiom the FAQ
+              accordion uses: it animates to the fields' intrinsic height without
+              measuring it in JS. The predecessor transitioned `max-height` to a
+              hardcoded `900px`, and that is a cap this content can walk toward:
+              measured 700px open at 390px wide and 724px at 320px, rising to
+              748px and 788px once `message` and `imageCount` both show their
+              validation message — 112px of headroom, on a height that content
+              rather than layout decides. Whatever passed 900px would have been
+              clipped by `overflow-hidden` with no way to scroll to it, so a
+              customer could have been left with an unreachable required field on
+              the page that closes the sale. Still a layout transition, named
+              explicitly rather than hidden inside `all`, and permitted for the
+              same reason as the FAQ's: click-driven, one panel, 500ms — not
+              welded to scroll. */}
+          <div
+            className="grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ gridTemplateRows: isCustom ? '1fr' : '0fr', opacity: isCustom ? 1 : 0 }}
+          >
+            {/* The top gap is a margin on the first child, not padding on this
+                element. Padding is not clipped by `overflow-hidden`, so a `pt-2`
+                here survived the collapse and left an 8px sliver open under the
+                option cards at `0fr` (measured). A margin sits inside the box the
+                zero-height row clips. It carries the whole gap now: the panel sits
+                inside the passage with no `space-y` above it, so collapsed really
+                does measure 0. */}
+            <div className="space-y-6 overflow-hidden">
+              <div className="hairline mt-6" />
 
-            <div data-field="imageCount">
-              <p className={labelClass}>How many images will you send?</p>
-              <div className="flex flex-wrap gap-2.5">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
-                  const active = form.imageCount === n;
+              {/* Flat, like every other note on the page. The gradient tint this
+                  replaced put a second pink surface directly under the one the
+                  chosen option card already shows. */}
+              <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5 text-[0.8125rem] leading-6 text-white/60">
+                Final price is confirmed on WhatsApp once we&rsquo;ve read your
+                customization.
+              </p>
 
-                  return (
-                    /* Narrowed from `all`. Enumerated across both branches:
-                       color, border-color and background-color — the active
-                       branch swaps `bg-black/30` for a gradient, so the colour
-                       resolves to transparent — plus `scale` for the press,
-                       because Tailwind v4's `scale-*` writes the `scale`
-                       property, not `transform`. The active branch's
-                       `box-shadow` is left out: the contract forbids
-                       transitioning it. */
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setForm((f) => ({ ...f, imageCount: n }))}
-                      className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-[color,background-color,border-color,scale] duration-300 active:scale-95 ${
-                        active
-                          ? 'border-transparent bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-[0_12px_30px_-10px_rgba(236,72,153,0.8)]'
-                          : 'border-white/[0.08] bg-black/30 text-white/45 hover:border-white/25 hover:text-white/80'
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
+              <div data-field="message">
+                <label className={labelClass} htmlFor="order-message">
+                  Message / letter in your words
+                  <RequiredMark />
+                </label>
+                <textarea
+                  id="order-message"
+                  rows={4}
+                  value={form.message}
+                  onChange={set('message')}
+                  placeholder="Write the message or letter you'd like on the website..."
+                  aria-required="true"
+                  aria-invalid={errors.message ? true : undefined}
+                  aria-describedby={errors.message ? 'order-message-error' : undefined}
+                  className={`${inputClass} resize-none`}
+                />
+                {errors.message && (
+                  <p id="order-message-error" className={errorClass}>
+                    {errors.message}
+                  </p>
+                )}
               </div>
-              {errors.imageCount && <p className={errorClass}>{errors.imageCount}</p>}
+
+              <div>
+                <label className={labelClass} htmlFor="order-theme">
+                  Colour theme <OptionalMark />
+                </label>
+                <input
+                  id="order-theme"
+                  type="text"
+                  value={form.colorTheme}
+                  onChange={set('colorTheme')}
+                  placeholder="e.g. soft pink & gold, deep blue..."
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass} htmlFor="order-request">
+                  Special request <OptionalMark />
+                </label>
+                <textarea
+                  id="order-request"
+                  rows={3}
+                  value={form.specialRequest}
+                  onChange={set('specialRequest')}
+                  placeholder="Anything else you'd like us to know..."
+                  className={`${inputClass} resize-none`}
+                />
+              </div>
+
+              <div data-field="imageCount">
+                <p className={labelClass}>
+                  How many images will you send?
+                  <RequiredMark />
+                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+                    const active = form.imageCount === n;
+
+                    return (
+                      /* Narrowed from `all`. Enumerated across both branches:
+                         color, border-color, background-color and `scale` — the
+                         last spelled out because Tailwind v4's `scale-*` writes
+                         the standalone `scale` property, not `transform`. The row
+                         itself is untouched by the redesign; only the chosen
+                         square changed, from a pink→purple gradient under a
+                         `0 12px 30px -10px` bloom to the one flat accent fill.
+                         Eight squares each casting their own coloured shadow was
+                         the loudest row on the page. Both branches now resolve a
+                         real `background-color`, so that entry in the list has
+                         something to interpolate; the gradient was
+                         `background-image`, which never transitioned anyway. */
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setForm((f) => ({ ...f, imageCount: n }))}
+                        className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-[color,background-color,border-color,scale] duration-300 active:scale-95 ${
+                          active
+                            ? 'border-transparent bg-accent text-white'
+                            : 'border-white/[0.08] bg-black/30 text-white/45 hover:border-white/25 hover:text-white/80'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.imageCount && <p className={errorClass}>{errors.imageCount}</p>}
+              </div>
             </div>
           </div>
-        </div>
+        </Passage>
 
+        {/* The one filled action in the card, and now the only accent fill in the
+            column: flat `--color-accent` instead of the pink → fuchsia → purple
+            gradient, and an inset top hairline instead of a 60px pink bloom. The
+            colour is not decoration — white on it measures 4.54:1, against 3.53:1
+            on the pink-500 the gradient started from, which is under AA for the
+            label of the button that closes the sale. `transition-transform` stays
+            and is correct: Tailwind v4 expands it to `transform, translate, scale,
+            rotate`, and the motion here comes from `-translate-y-0.5` and
+            `scale-95`, neither of which writes `transform`. */}
         <button
           type="submit"
-          className="sheen flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-6 py-4.5 text-base font-semibold text-white shadow-[0_24px_60px_-20px_rgba(236,72,153,0.85)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
+          className="sheen flex w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4.5 text-base font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
         >
           <FileText className="h-4 w-4 shrink-0" />
           Review your order
@@ -545,7 +734,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                 scroll, so nothing can be cached and the blur is recomputed the
                 whole way down. */}
             <div className="sticky top-0 border-b border-white/[0.07] bg-[#0b0b12]/95 px-7 pb-5 pt-7">
-              <p className="type-micro text-pink-300">Almost there</p>
+              <p className="type-micro text-white/30">Almost there</p>
               <h3 className="type-editorial mt-3 text-2xl text-white">
                 Does this look right?
               </h3>
@@ -561,7 +750,13 @@ export default function OrderForm({ templateName, displayedPrice }) {
               <Row label="Name" value={form.fullName} />
               <Row label="WhatsApp" value={form.phone} />
               <Row label="Email" value={form.email.trim() || 'Not provided'} />
-              <Row label="Country" value={form.country} />
+              {/* `resolvedCountry`, not `form.country`. With "Other" chosen, the
+                  select's own value *is* the string "Other" — reviewing that would
+                  show the customer the word they picked from a menu instead of the
+                  country they typed, on the one screen whose entire job is to let
+                  them check what is about to be sent. The WhatsApp message and the
+                  Firestore write already resolve it. */}
+              <Row label="Country" value={resolvedCountry} />
               <div className="hairline" />
               <Row
                 label="Option"
@@ -586,7 +781,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
               )}
 
               {isCustom && (
-                <p className="rounded-2xl border border-pink-400/15 bg-gradient-to-r from-pink-500/10 to-purple-500/10 px-4 py-3 text-xs leading-6 text-white/60">
+                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 text-xs leading-6 text-white/60">
                   Final price is confirmed on WhatsApp once we review your
                   customization.
                 </p>
@@ -604,7 +799,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
               <button
                 type="button"
                 onClick={confirmOrder}
-                className="sheen flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_-16px_rgba(236,72,153,0.9)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
+                className="sheen flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
               >
                 <MessageCircle className="h-4 w-4 shrink-0" />
                 Confirm & send
