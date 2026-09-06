@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
 import {
   ArrowLeft,
   CheckCheck,
@@ -12,7 +11,7 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
-import { db } from '../firebase';
+import { fetchTemplate as fetchTemplateById } from '../lib/firestoreRest';
 import Navbar from '../components/Navbar';
 import OrderForm from '../components/OrderForm';
 import TemplateCard from '../components/TemplateCard';
@@ -69,14 +68,9 @@ export default function TemplatePage() {
 
     const fetchTemplate = async () => {
       try {
-        const snapshot = await getDoc(doc(db, 'templates', id));
+        const template = await fetchTemplateById(id);
         if (cancelled) return;
-        setResult({
-          id,
-          template: snapshot.exists()
-            ? { id: snapshot.id, ...snapshot.data() }
-            : null,
-        });
+        setResult({ id, template });
       } catch (error) {
         if (cancelled) return;
         console.error('Error fetching template:', error);

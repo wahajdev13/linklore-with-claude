@@ -1,26 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, setPersistence, browserSessionPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-
-// Detect duplicated tab using window.name vs sessionStorage
-// When a tab is duplicated, sessionStorage is copied but window.name is NOT.
-if (typeof window !== "undefined") {
-  if (!window.name) {
-    window.name = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString();
-  }
-  const currentTabId = window.name;
-  const storedTabId = sessionStorage.getItem("linklore_tab_id");
-
-  if (storedTabId && storedTabId !== currentTabId) {
-    // This is a duplicated tab! Wipe the copied Firebase session.
-    Object.keys(sessionStorage).forEach((key) => {
-      if (key.startsWith("firebase:authUser")) {
-        sessionStorage.removeItem(key);
-      }
-    });
-  }
-  sessionStorage.setItem("linklore_tab_id", currentTabId);
-}
 
 const firebaseConfig = {
   apiKey: "AIzaSyCs7PH6U6GIzJVlZ49MY2NoVmnDkURs5tk",
@@ -31,11 +10,14 @@ const firebaseConfig = {
   appId: "1:91415121884:web:fc5cb5ca8a4114ac398919"
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-
-// Use session persistence so refresh works
-setPersistence(auth, browserSessionPersistence)
-  .catch((error) => console.error("Auth persistence error:", error));
+// Auth lives in `./firebaseAuth` — importing it here would put ~90kB of
+// `firebase/auth` (reCAPTCHA and all) into the storefront bundle for a feature
+// only the three React.lazy admin routes use. Nothing on the storefront's
+// *static* import graph may reach this module either: the two catalog reads go
+// through `lib/firestoreRest.js` (plain fetch, no SDK) and the single order
+// write dynamically imports this file via `lib/ordersStore.js`. A static import
+// from anywhere on the storefront would hoist the whole SDK back into the entry
+// chunk, silently undoing the split.
+export const app = initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);

@@ -62,18 +62,26 @@ function CountUp({ end, suffix }) {
         if (!entry.isIntersecting) return;
         observer.disconnect();
 
-        unsubscribe = subscribe((s, dt) => {
-          elapsed += dt;
-          const progress = Math.min(elapsed / COUNT_S, 1);
-          const value = Math.round(easeOutCubic(progress) * end);
-          node.textContent = value.toLocaleString() + suffix;
+        unsubscribe = subscribe(
+          (s, dt) => {
+            elapsed += dt;
+            const progress = Math.min(elapsed / COUNT_S, 1);
+            const value = Math.round(easeOutCubic(progress) * end);
+            node.textContent = value.toLocaleString() + suffix;
 
-          if (progress >= 1) {
-            unsubscribe?.();
-            unsubscribe = null;
-            setDone(true);
-          }
-        });
+            if (progress >= 1) {
+              unsubscribe?.();
+              unsubscribe = null;
+              setDone(true);
+            }
+          },
+          // The count is a function of accumulated `dt`, so it must keep the stage
+          // awake for the second or so it runs. `immediate` above is decided once at
+          // init, so a mid-session tier demotion can leave this subscribed while the
+          // particle field drops out — and without this flag the stage would then be
+          // free to sleep and freeze a counter partway to its number.
+          { continuous: true }
+        );
       },
       { threshold: 0.5 }
     );

@@ -15,6 +15,24 @@ const Login = lazy(() => import('./pages/admin/Login'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const ProtectedRoute = lazy(() => import('./pages/admin/ProtectedRoute'));
 
+function NotFound() {
+  return (
+    <div className="flex min-h-[100svh] flex-col items-center justify-center gap-4 text-center px-6">
+      <p className="type-micro text-pink-400">404</p>
+      <h1 className="type-major text-white">Page not found</h1>
+      <p className="text-white/40 text-sm max-w-xs">
+        The page you&rsquo;re looking for doesn&rsquo;t exist or has been moved.
+      </p>
+      <a
+        href="/"
+        className="mt-2 px-6 py-2.5 rounded-xl bg-white text-black text-sm font-medium hover:bg-white/90 transition-colors"
+      >
+        Back to home
+      </a>
+    </div>
+  );
+}
+
 function RouteFallback() {
   return (
     <div className="flex min-h-[100svh] items-center justify-center">
@@ -50,6 +68,7 @@ export default function App() {
             <Route path="/admin/login" element={<Login />} />
             <Route path="/template/:id" element={<PageTransition><TemplatePage /></PageTransition>} />
             <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
+            <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
           </Routes>
         </Suspense>
       </div>

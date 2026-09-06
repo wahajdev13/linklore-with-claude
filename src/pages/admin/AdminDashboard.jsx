@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { signOut } from 'firebase/auth';
 import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc, query, orderBy } from 'firebase/firestore';
-import { auth, db } from '../../firebase';
+import { db } from '../../firebase';
+import { auth } from '../../firebaseAuth';
+import useScrollLock from '../../hooks/useScrollLock';
 
 const ORDER_STATUSES = ['New', 'Contacted', 'Delivered'];
 const CATEGORIES = ['Memories', 'Proposal', 'Valentine', 'Birthday', 'Anniversary', 'Apology'];
@@ -19,6 +21,28 @@ const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible
 const fieldClass = 'w-full bg-[#1A1A24] border border-white/[0.06] hover:border-white/[0.12] rounded-xl px-4 py-3 text-sm placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/25 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition-all';
 const fieldLabelClass = 'block text-[11px] uppercase tracking-[0.16em] text-white/40 mb-2 font-medium';
 const hintClass = 'text-[11px] text-white/28 mt-1.5 leading-relaxed';
+
+// Pure module-level helpers — no component state, no hooks.
+// Defined here so Date.now() is not called inside a component body during
+// render (which triggers react-hooks/purity).
+function formatOrderDate(createdAt) {
+  if (!createdAt?.toDate) return 'Just now';
+  const date = createdAt.toDate();
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  if (minutes < 10080) return `${Math.floor(minutes / 1440)}d ago`;
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatExactDate(createdAt) {
+  if (!createdAt?.toDate) return '';
+  return createdAt.toDate().toLocaleString(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
 
 function Detail({ label, value, copyable }) {
   const [copied, setCopied] = useState(false);
@@ -131,27 +155,6 @@ export default function AdminDashboard() {
     }
   };
 
-  // Recent orders are the ones that matter, so lead with elapsed time and only
-  // fall back to a calendar date once it stops being "recent".
-  const formatOrderDate = (createdAt) => {
-    if (!createdAt?.toDate) return 'Just now';
-    const date = createdAt.toDate();
-    const minutes = Math.round((Date.now() - date.getTime()) / 60000);
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes}m ago`;
-    if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
-    if (minutes < 10080) return `${Math.floor(minutes / 1440)}d ago`;
-    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  };
-
-  const formatExactDate = (createdAt) => {
-    if (!createdAt?.toDate) return '';
-    return createdAt.toDate().toLocaleString(undefined, {
-      weekday: 'short', day: 'numeric', month: 'short',
-      hour: '2-digit', minute: '2-digit',
-    });
-  };
-
   const fetchTemplates = useCallback(async () => {
     setLoading(true);
     try {
@@ -169,6 +172,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTemplates();
     fetchOrders({ autoRoute: true });
   }, [fetchTemplates, fetchOrders]);
@@ -291,12 +295,10 @@ export default function AdminDashboard() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [templateToDelete, isDeleting, isCategoryDropdownOpen, isPanelOpen, closePanel]);
 
-  useEffect(() => {
-    if (!isPanelOpen && !templateToDelete) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [isPanelOpen, templateToDelete]);
+  // useScrollLock handles body overflow AND wheel/touch cancellation — plain
+  // `overflow: hidden` on body alone doesn't stop wheel gestures because the
+  // viewport scrolls on <html>, not <body>. See hooks/useScrollLock.js.
+  useScrollLock(isPanelOpen || Boolean(templateToDelete));
 
   const getNumericPrice = (priceStr) => {
     if (!priceStr) return 0;

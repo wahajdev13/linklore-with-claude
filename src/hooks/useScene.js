@@ -131,17 +131,25 @@ export default function useScene(ref, { pin = false, smooth = SMOOTH_RATE } = {}
         el.style.setProperty('--p', p.toFixed(4));
       }
 
-      // `--pc` has exactly two consumers, `.drift` and `.drift-media`, and both
-      // resolve to `transform: none` under `:root[data-quality='low']`. On a
-      // phone this write would therefore dirty style for a whole section subtree
-      // on every frame to feed a transform that no longer moves anything — and
-      // low tier is every phone in portrait, since `detectQuality` returns 'low'
-      // for `coarse && innerWidth < 900`.
+      // `--pc` has exactly two consumers, `.drift` and `.drift-media`, and both are
+      // resolved to `transform: none` by the `:root:not([data-quality='high'])`
+      // gate in `index.css`. On a phone this write would therefore dirty style for
+      // a whole section subtree on every frame to feed a transform that no longer
+      // moves anything — and that is every phone in portrait, since
+      // `detectQuality` returns 'low' for `coarse && innerWidth < 900`.
+      //
+      // The condition here and the CSS selector are complements of each other on
+      // purpose, and have to stay that way. When this comment was written the CSS
+      // rule did not actually exist, so the write was correctly skipped while ~26
+      // elements went on resolving `translate3d(0, 0px, 0)` — a permanent
+      // compositor layer each, for motion that was already frozen. Either half
+      // alone is worse than neither.
       //
       // The tier is read inside the loop, never once at mount: `ParticleField`
       // re-reads it every frame for exactly this reason, so a desktop window
       // narrowed to phone width takes effect instead of keeping the desktop
-      // behaviour for the rest of the session.
+      // behaviour for the rest of the session. It also means a governor demotion
+      // mid-session is picked up here on the next frame.
       //
       // `lastPc` is deliberately NOT updated while skipping. A flip back to high
       // tier then differs from the stale value by more than EPSILON and writes on

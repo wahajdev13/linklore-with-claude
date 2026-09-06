@@ -90,18 +90,27 @@ export default function FeaturedShowcase() {
         // firing, so a tab left open advanced the carousel and re-rendered the
         // section against a page nobody was looking at. rAF simply does not run
         // there, so that stops being a case to handle.
-        unsubscribe = subscribe((s, dt) => {
-          // Read the pause flag here rather than closing over it. It used to sit
-          // in this effect's dependency array, so every hover tore down the
-          // IntersectionObserver and built a new one — and `observe()` on a
-          // fresh observer schedules an intersection computation, so the cost
-          // was paid on the enter and again on the leave.
-          if (heldRef.current) return;
-          elapsed += dt;
-          if (elapsed < ROTATE_S) return;
-          elapsed = 0;
-          setActive((current) => (current + 1) % count);
-        });
+        unsubscribe = subscribe(
+          (s, dt) => {
+            // Read the pause flag here rather than closing over it. It used to sit
+            // in this effect's dependency array, so every hover tore down the
+            // IntersectionObserver and built a new one — and `observe()` on a
+            // fresh observer schedules an intersection computation, so the cost
+            // was paid on the enter and again on the leave.
+            if (heldRef.current) return;
+            elapsed += dt;
+            if (elapsed < ROTATE_S) return;
+            elapsed = 0;
+            setActive((current) => (current + 1) % count);
+          },
+          // A timer over accumulated `dt`, so the stage must not sleep under it.
+          // `manualOnly` above is decided once at init, so a mid-session tier
+          // demotion can leave the carousel running after the particle field has
+          // dropped out — and an idle stage would then strand it on one slide.
+          // Only subscribed while the section is on screen, so this holds the loop
+          // awake for exactly as long as the rotation is visible.
+          { continuous: true }
+        );
       },
       { threshold: 0.35 }
     );

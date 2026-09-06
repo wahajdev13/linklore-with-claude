@@ -6,16 +6,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="LinkLore crafts deeply personal story websites for birthdays, proposals, anniversaries, and once-in-a-lifetime moments." />
     <meta name="theme-color" content="#0b0b0f" />
+
+    <!--
+      Fire the catalog request before a single module is parsed.
+
+      The payload is ~2.7kB, but going through the Firestore SDK meant it could
+      not start until the whole app bundle had downloaded, parsed and executed
+      and a React effect had run. `src/lib/templatesStore.js` adopts this
+      in-flight promise instead of starting its own request.
+
+      Errors are swallowed to null on purpose: an unhandled rejection would log,
+      and a dead prefetch must degrade to "no prefetch" rather than to a
+      permanent error state — the store falls through to a real fetch.
+
+      The URL is duplicated from `src/lib/firestoreRest.js` by necessity, since
+      this runs before any import can resolve. Change both together. The API key
+      is a public client identifier that already shipped in the bundle; access is
+      governed by the security rules in the Firebase console.
+    -->
+    <script>
+      window.__LL_TEMPLATES__ = fetch(
+        'https://firestore.googleapis.com/v1/projects/linklore-v1/databases/(default)/documents/templates?pageSize=300&key=AIzaSyCs7PH6U6GIzJVlZ49MY2NoVmnDkURs5tk'
+      )
+        .then(function (res) {
+          return res.ok ? res.json() : null;
+        })
+        .catch(function () {
+          return null;
+        });
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500..800&family=Instrument+Serif:ital@0;1&display=swap"
       rel="stylesheet"
     />
+
+    <!--
+      First paint, before the app CSS exists.
+
+      `html` gets the void background because the page's own background lives in
+      `src/index.css`, which is a separate blocking request — so the first paint
+      used to be *white*, then black, then content.
+
+      The splash itself is deliberately minimal and replicates nothing: no nav,
+      no hero skeleton, so no markup here can drift out of sync with the real
+      page. It is also completely static — a spinner or pulse would be a new
+      compositor job at the most contended moment of the load, and would need
+      neutralizing under `prefers-reduced-motion` for no gain.
+
+      There is no removal code because none is needed: `createRoot().render()`
+      clears its container on the first commit, so React replaces the splash.
+    -->
+    <style>
+      html {
+        background: #04040a;
+      }
+      .ll-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(60% 50% at 50% 42%, rgba(236, 72, 153, 0.09), transparent 70%),
+          radial-gradient(45% 40% at 70% 65%, rgba(139, 92, 246, 0.08), transparent 70%),
+          #04040a;
+      }
+      .ll-splash__mark {
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.42);
+      }
+    </style>
+
     <title>LinkLore — Memories, Turned Into Websites</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="ll-splash">
+        <span class="ll-splash__mark">LinkLore</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

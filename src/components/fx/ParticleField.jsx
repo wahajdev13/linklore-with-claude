@@ -20,7 +20,8 @@ import { clamp, primeStage, stage, subscribe } from '../../lib/stage';
  *    width — density is not a device-class guess (see REFERENCE_AREA)
  *  · low tier gets half the frame rate, no links, no pointer forces and no
  *    scroll smear. It does not get fewer particles; area already handles that
- *  · reduced motion renders exactly one static frame and then stops
+ *  · reduced motion, and the `min` tier, render one static frame and then draw
+ *    again only if the viewport changes size
  */
 
 const LAYERS = [
@@ -170,6 +171,28 @@ const SPRITE_CACHE_MAX = 16;
  */
 const LOW_TIER_FRAME_S = 1 / 32;
 
+/**
+ * Cadence for a low-tier field nobody is touching, and how long the quiet has to
+ * last before dropping to it.
+ *
+ * 32fps is the rate the field needs while the visitor is *doing* something —
+ * scrolling, gathering particles under the cursor. None of that is happening on a
+ * page being read, and what is left is autonomous drift at 5–20px/s, which at
+ * 12fps advances 0.4–1.7px per step and is indistinguishable from the same motion
+ * at 32fps. It is a straight 62% cut in `drawImage` calls for the state a phone
+ * spends most of its time in.
+ *
+ * The half-second delay before dropping matters: a scroll that stops leaves
+ * `--pps`, the air blend and the focus gather still resolving for about that long,
+ * and halving the cadence underneath them is visible. Ramping back up is
+ * immediate, with no hysteresis — a visitor who has just touched the screen must
+ * never watch the field catch up.
+ */
+const IDLE_FRAME_S = 1 / 12;
+const IDLE_SETTLE_S = 0.5;
+const IDLE_VELOCITY = 12;
+const IDLE_FOCUS = 0.04;
+
 const TONES = [
   { hueShift: -26, sat: 88, light: 72 },
   { hueShift: 0, sat: 92, light: 66 },
@@ -301,7 +324,11 @@ export default function ParticleField() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, highTier ? 2 : 1.5);
+    // Anything below `high` renders at 1x. Sprites are a 64x64 source drawn at
+    // `p.r * 7` — 3.5 to 27px — so they are downsampled at every DPR and the extra
+    // resolution buys nothing but 2.25x the fill. `stage.measureViewport` holds the
+    // same cap for every frame after the first; change both together.
+    let dpr = Math.min(window.devicePixelRatio || 1, highTier ? 2 : 1);
 
     let sprites = spritesFor(stage.air.hue);
     let spriteBucket = hueBucket(stage.air.hue);
@@ -432,6 +459,9 @@ export default function ParticleField() {
     const applyQuality = (next) => {
       quality = next;
       highTier = next === 'high';
+      // Reset to the *active* low-tier cadence rather than the idle one; the
+      // callback re-derives from `quietClock`, which cannot be stale here because
+      // it only ever accumulates inside the low-tier branch.
       frameInterval = highTier ? 0 : LOW_TIER_FRAME_S;
     };
 
@@ -617,36 +647,138 @@ export default function ParticleField() {
       ctx.globalCompositeOperation = 'source-over';
     };
 
-    // Reduced motion: one still frame of the same composition, then stop.
-    if (reduced) {
+    /**
+     * Keep a parked frame the size of the viewport.
+     *
+     * The live subscriber below checks the viewport itself, so a still frame is
+     * the one state with nothing watching it — and the canvas carries an inline
+     * `width`/`height` that overrides `inset-0`, so coverage depends entirely on
+     * that check running. Without this, a rotation or a window resize leaves the
+     * parked composition at whatever size it was drawn at, with a hard edge where
+     * the field stops: measured as a 375x812 frame sitting in a 768x1024 viewport
+     * after a governor demotion, the remaining 393px of width and 212px of height
+     * simply empty.
+     *
+     * Deliberately **not** `{ continuous: true }`. A default subscriber does not
+     * hold the loop awake, and `resize` / `orientationchange` are already wake
+     * sources — so this costs nothing on an idle page (measured: 0 style writes
+     * and one 1Hz heartbeat while asleep) and runs on precisely the frames where
+     * the size actually changed.
+     *
+     * `0.016` rather than the real `dt`, for the same reason the first still frame
+     * uses it: after a sleep `dt` can be most of a second, and integrating that
+     * would slide every particle instead of redrawing the same composition.
+     */
+    const watchViewport = () =>
+      subscribe((s) => {
+        if (s.view.w === width && s.view.h === height && s.view.dpr === dpr) return;
+        resize(s.view.w, s.view.h, s.view.dpr);
+        draw(s, 0.016);
+      });
+
+    /**
+     * Two ways to end up as a single still frame of the same composition, and the
+     * still frame is the point in both: the field is dust and light, not motion, so
+     * a frozen one reads as a designed background rather than as something broken.
+     *
+     * `reduced` is the visitor's stated preference. `min` is the weakest device
+     * tier — two cores or less, a gigabyte or less, or Data Saver on — where 41
+     * sprite blits twelve times a second is still 41 blits twelve times a second
+     * of a battery that has better uses. Neither one draws again, so the canvas
+     * costs one `clearRect` for the whole session plus one per viewport change.
+     */
+    if (reduced || quality === 'min') {
       draw(stage, 0.016);
-      return undefined;
+      const unwatch = watchViewport();
+      return () => unwatch();
     }
 
     let renderClock = 0;
+    let quietClock = 0;
+    /**
+     * Assigned immediately below, and read from inside the callback: a governor
+     * demotion to `min` has to be able to unsubscribe the very frame it lands.
+     */
+    let unsubscribe = null;
 
-    return subscribe((s, dt) => {
-      if (document.hidden) return;
+    /**
+     * Is the visitor doing anything the field should answer promptly?
+     *
+     * These three are the only stage values `draw` reads that a person controls —
+     * scroll velocity, the cursor, and a focus gather. Everything else it draws is
+     * autonomous. The fine-pointer term is deliberate: `engaged` goes true for a
+     * touch pointer too, and pointer forces are disabled on a coarse pointer
+     * anyway, so counting it would hold a phone at the active cadence for a
+     * response that is not being rendered.
+     */
+    const isActive = (s) =>
+      Math.abs(s.scroll.velocity) > IDLE_VELOCITY ||
+      (s.pointer.engaged && s.finePointer) ||
+      s.focus.strength > IDLE_FOCUS;
 
-      if (s.view.w !== width || s.view.h !== height || s.view.dpr !== dpr) {
-        resize(s.view.w, s.view.h, s.view.dpr);
-      }
+    unsubscribe = subscribe(
+      (s, dt) => {
+        if (document.hidden) return;
 
-      if (s.quality !== quality) applyQuality(s.quality);
+        if (s.view.w !== width || s.view.h !== height || s.view.dpr !== dpr) {
+          resize(s.view.w, s.view.h, s.view.dpr);
+        }
 
-      if (frameInterval > 0) {
-        renderClock += dt;
-        if (renderClock < frameInterval) return;
-        // Clamped to the stage's own dt ceiling: after a long stall the field
-        // resumes rather than teleporting a whole second of drift.
-        const step = Math.min(renderClock, 0.05);
-        renderClock = 0;
-        draw(s, step);
-        return;
-      }
+        if (s.quality !== quality) applyQuality(s.quality);
 
-      draw(s, dt);
-    });
+        // Demoted to `min` mid-session, by the governor rather than by detection.
+        // Draw one last frame — the composition stays exactly where it is, at the
+        // DPR the same demotion just lowered — then hand off to the size watcher
+        // so the parked frame still follows the viewport.
+        //
+        // The swap is deliberately subscribe-then-unsubscribe: the other order
+        // takes `listeners` through zero, and the unsubscribe closure calls
+        // `stop()` there, so the loop would be torn down and restarted for no
+        // reason. Both orders are safe — `frame` re-checks `listeners.size` after
+        // its write phase — but this one does no work. `Set.forEach` visits an
+        // entry added during iteration, so the watcher runs once more this frame
+        // and returns immediately, the size being unchanged.
+        if (quality === 'min') {
+          draw(s, dt);
+          const stopLive = unsubscribe;
+          unsubscribe = watchViewport();
+          stopLive?.();
+          return;
+        }
+
+        if (frameInterval > 0) {
+          if (isActive(s)) {
+            quietClock = 0;
+            frameInterval = LOW_TIER_FRAME_S;
+          } else {
+            quietClock += dt;
+            if (quietClock >= IDLE_SETTLE_S) frameInterval = IDLE_FRAME_S;
+          }
+
+          renderClock += dt;
+          if (renderClock < frameInterval) return;
+          // Ceiling is the interval itself, not a flat 0.05: an idle step is 83ms,
+          // and clamping that to 50ms would discard 40% of the elapsed time on
+          // every step — the drift would run slow while idle and visibly jump to
+          // speed on the first scroll. Still bounded, so a long stall resumes
+          // rather than teleporting a second of travel.
+          const step = Math.min(renderClock, Math.max(0.05, frameInterval));
+          renderClock = 0;
+          draw(s, step);
+          return;
+        }
+
+        draw(s, dt);
+      },
+      // Every pixel this draws is a function of elapsed time — twinkle, sway,
+      // drift — so it must not be a subscriber the stage is allowed to sleep
+      // under. One continuous subscriber keeps the loop awake for everybody,
+      // which is why low and high tier behave exactly as they always have and
+      // only the two still-frame paths above ever let the stage stop.
+      { continuous: true }
+    );
+
+    return () => unsubscribe?.();
   }, []);
 
   return (

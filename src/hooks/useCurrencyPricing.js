@@ -24,12 +24,13 @@ export function CurrencyPricingProvider({ children }) {
     DEFAULT_CURRENCY_CONTEXT
   );
   const [isUpdatingCurrency, setIsUpdatingCurrency] = useState(false);
-  const [showCurrencyPrompt, setShowCurrencyPrompt] = useState(false);
+  const [showCurrencyPrompt, setShowCurrencyPrompt] = useState(
+    () => shouldPromptForCurrencySelection()
+  );
   const isMountedRef = useRef(true);
 
   useEffect(() => {
     isMountedRef.current = true;
-    setShowCurrencyPrompt(shouldPromptForCurrencySelection());
 
     getCurrencyContext().then((resolvedContext) => {
       if (isMountedRef.current) {

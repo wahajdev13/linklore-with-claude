@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Check, ChevronDown, FileText, MessageCircle } from 'lucide-react';
-import { db } from '../firebase';
+import { saveOrder, warmOrderWriter } from '../lib/ordersStore';
 import useScrollLock from '../hooks/useScrollLock';
 import { CURRENCY_OPTIONS } from '../utils/currency';
 
@@ -195,6 +194,9 @@ export default function OrderForm({ templateName, displayedPrice }) {
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    // Start fetching the Firestore SDK now, while they read the review dialog,
+    // so the confirm click has nothing to wait for.
+    warmOrderWriter();
     setShowConfirm(true);
   };
 
@@ -204,6 +206,9 @@ export default function OrderForm({ templateName, displayedPrice }) {
     const url = buildWhatsappUrl();
 
     // WhatsApp stays the primary channel, so it opens first and unconditionally.
+    // This must stay the first statement and stay synchronous — the SDK behind
+    // saveOrder is dynamically imported, and awaiting it before this line would
+    // put window.open outside the click gesture and get the tab blocked.
     window.open(url, '_blank');
     setSentUrl(url);
     setShowConfirm(false);
@@ -211,7 +216,8 @@ export default function OrderForm({ templateName, displayedPrice }) {
 
     // Then keep a written record, so an order is never lost if the customer
     // closes the WhatsApp tab. A failure here must not affect the customer.
-    addDoc(collection(db, 'orders'), {
+    // `status` and `createdAt` are added by saveOrder.
+    saveOrder({
       templateName: templateName || '',
       displayedPrice: displayedPrice || '',
       fullName: form.fullName,
@@ -224,8 +230,6 @@ export default function OrderForm({ templateName, displayedPrice }) {
       colorTheme: isCustom ? form.colorTheme : '',
       specialRequest: isCustom ? form.specialRequest : '',
       imageCount: isCustom ? form.imageCount : null,
-      status: 'New',
-      createdAt: serverTimestamp(),
     }).catch((err) => console.error('Could not save order record:', err));
   };
 
