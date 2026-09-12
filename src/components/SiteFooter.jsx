@@ -75,6 +75,12 @@ export default function SiteFooter({ className = '' }) {
               How it works
             </NavButton>
             <NavButton onClick={() => goToSection('faq')}>FAQ</NavButton>
+            <Link
+              to="/privacy-policy"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+            >
+              Privacy policy
+            </Link>
           </div>
         </div>
 

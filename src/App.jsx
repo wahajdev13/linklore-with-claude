@@ -7,6 +7,7 @@ import ParticleField from './components/fx/ParticleField';
 import Home from './pages/Home';
 import TemplatePage from './pages/TemplatePage';
 import AboutPage from './pages/AboutPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import { CurrencyPricingProvider } from './hooks/useCurrencyPricing';
 
 // The admin area is for one person and never reached from the storefront, so it
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/admin/login" element={<Login />} />
             <Route path="/template/:id" element={<PageTransition><TemplatePage /></PageTransition>} />
             <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
+            <Route path="/privacy-policy" element={<PageTransition><PrivacyPolicyPage /></PageTransition>} />
             <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
           </Routes>
         </Suspense>

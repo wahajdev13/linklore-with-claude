@@ -203,6 +203,37 @@
   ::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(180deg, #ec4899, #8b5cf6);
   }
+
+  /* Interactive cursor defaults: ensures mouse pointer shows on clickable elements */
+  a,
+  button,
+  select,
+  summary,
+  [role="button"],
+  [type="button"],
+  [type="submit"],
+  [type="reset"] {
+    cursor: pointer;
+  }
+
+  /* Non-clickable states & inputs override pointer */
+  button:disabled,
+  [type="button"]:disabled,
+  [type="submit"]:disabled,
+  [type="reset"]:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input:not([type="button"]):not([type="submit"]):not([type="reset"]),
+  textarea {
+    cursor: text;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
 }
 
 /* ───────────────────────────────────────────────────── reveal system ───── */

@@ -189,7 +189,19 @@ let focusClock = FOCUS_REMEASURE_S;
  *  sleeping entirely, so low and high tier behave exactly as they always have. */
 let continuousCount = 0;
 let idleClock = 0;
-let sleeping = false;
+/**
+ * Non-null while asleep: the pending heartbeat probe.
+ *
+ * Together with `rafId` this is the whole of the loop's run state — asleep is
+ * `rafId === null` with this set, fully stopped is both null. There used to be a
+ * separate `sleeping` boolean alongside them, and the two could disagree:
+ * `onVisibilityChange` halts the loop through `stop()`, which cleared the flag,
+ * so `wake()`'s `if (!sleeping) return` then saw a stage that was not asleep and
+ * declined to restart one that was not running either. A tab switch away and
+ * back froze the stage for the rest of the session — scroll, pointer, resize and
+ * the heartbeat all dead, since `stop()` clears the timer too. Derive the state
+ * from what is actually scheduled; never mirror it in a flag.
+ */
 let heartbeatId = null;
 /** True for the single frame a heartbeat probe buys, so a still-settled stage
  *  goes straight back to sleep instead of restarting the 2s countdown. */
@@ -464,7 +476,7 @@ function isSettled(airTarget) {
   );
 }
 
-function shouldSleep(airTarget) {
+function shouldSleep(airTarget, dt) {
   if (continuousCount > 0) {
     idleClock = 0;
     probing = false;
@@ -477,7 +489,14 @@ function shouldSleep(airTarget) {
     return false;
   }
 
-  idleClock += 1 / 60;
+  // Real elapsed time, not a nominal `1 / 60` per frame. `IDLE_SLEEP_S` is
+  // documented and reasoned about in seconds, and a per-frame constant only
+  // agrees with that on a 60Hz display running at rate. It got the sign of the
+  // error backwards everywhere else: 120Hz slept after 1s, while a phone
+  // managing 30fps waited 4s and one managing 20fps waited 6 — so the weakest
+  // devices, the entire reason sleeping exists, were the slowest to start
+  // saving. `dt` is already clamped to 0.05, so a stall cannot overshoot.
+  idleClock += dt;
   return probing || idleClock >= IDLE_SLEEP_S;
 }
 
@@ -544,7 +563,7 @@ function frame(now) {
     return;
   }
 
-  if (shouldSleep(airTarget)) {
+  if (shouldSleep(airTarget, dt)) {
     sleep();
     return;
   }
@@ -606,13 +625,12 @@ function start() {
   rafId = requestAnimationFrame(frame);
 }
 
-/** Full halt: no rAF, no heartbeat, not asleep — the state before first subscribe. */
+/** Full halt: no rAF, no heartbeat — the state before first subscribe. */
 function stop() {
   if (heartbeatId !== null) {
     clearTimeout(heartbeatId);
     heartbeatId = null;
   }
-  sleeping = false;
   probing = false;
   if (rafId === null) return;
   cancelAnimationFrame(rafId);
@@ -621,18 +639,13 @@ function stop() {
 
 function sleep() {
   stop();
-  sleeping = true;
   idleClock = 0;
   heartbeatId = setTimeout(heartbeat, HEARTBEAT_MS);
 }
 
 function heartbeat() {
   heartbeatId = null;
-  if (listeners.size === 0 || document.hidden) {
-    sleeping = false;
-    return;
-  }
-  sleeping = false;
+  if (listeners.size === 0 || document.hidden) return;
   probing = true;
   start();
 }
@@ -641,7 +654,12 @@ function heartbeat() {
 function wake() {
   idleClock = 0;
   probing = false;
-  if (!sleeping) return;
+  // Keyed on whether a frame is actually scheduled, never on a flag saying why
+  // one isn't. Asleep and halted-while-hidden are the same thing from here: no
+  // rAF pending, so one has to be scheduled. `stop()` first because sleeping
+  // leaves a heartbeat timer behind, and starting without clearing it would buy
+  // a pointless probe frame a second later.
+  if (rafId !== null) return;
   stop();
   if (listeners.size > 0 && !document.hidden) start();
 }
