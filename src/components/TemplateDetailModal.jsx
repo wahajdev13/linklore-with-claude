@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Clock3, MessageCircle, Sparkles, X } from 'lucide-react';
 import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
+import { sanitizeExternalUrl } from '../utils/externalUrl';
 import { getYouTubeEmbedUrl } from '../utils/video';
+import hideBrokenThumbnail from '../utils/imageFallback';
+import useFocusTrap from '../hooks/useFocusTrap';
 import useScrollLock from '../hooks/useScrollLock';
 
 const PERKS = [
@@ -29,17 +32,16 @@ export default function TemplateDetailModal({
 }) {
   const navigate = useNavigate();
   const closeRef = useRef(null);
-  const restoreRef = useRef(null);
+  const dialogRef = useRef(null);
 
   const isOpen = Boolean(template) && !closing;
 
-  // Escape to leave, scroll locked while open, focus parked on the close button
-  // and handed back to whatever opened the takeover.
+  // Escape to leave. Focus parking, Tab containment and handing focus back are
+  // the trap's job — this had the first and last of those by hand but nothing
+  // holding Tab inside, so a keyboard visitor tabbed out through the scrim onto
+  // the gallery behind it.
   useEffect(() => {
     if (!isOpen) return undefined;
-
-    restoreRef.current = document.activeElement;
-    closeRef.current?.focus();
 
     const onKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
@@ -49,11 +51,10 @@ export default function TemplateDetailModal({
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      if (restoreRef.current instanceof HTMLElement) {
-        restoreRef.current.focus();
-      }
     };
   }, [isOpen, onClose]);
+
+  useFocusTrap(isOpen, dialogRef, { initialFocusRef: closeRef });
 
   // Locking scroll needs more than `body { overflow: hidden }` here — see the
   // hook. Without it the page drifted 113px behind this takeover, so closing it
@@ -68,12 +69,14 @@ export default function TemplateDetailModal({
   const discountedPrice = getDiscountedUsdAmount(shown.price, shown.discount);
   const originalPrice = parseUsdAmount(shown.price);
   const embedUrl = getYouTubeEmbedUrl(shown.videoLink);
+  const safeThumbnail = sanitizeExternalUrl(shown.thumbnail);
 
   // Portalled to <body>: the gallery section it is rendered from creates its own
   // stacking context (isolation: isolate), which would otherwise trap this
   // z-index underneath the fixed navigation.
   return createPortal(
     <div
+      ref={dialogRef}
       className={`fixed inset-0 z-[85] flex items-center justify-center p-4 sm:p-8 ${
         closing ? 'takeover--closing' : ''
       }`}
@@ -103,17 +106,18 @@ export default function TemplateDetailModal({
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
-              ) : shown.thumbnail ? (
+              ) : safeThumbnail ? (
                 // Eager, not lazy: this subtree only exists while the takeover is
                 // open (`if (!template) return null` above), so the image mounts
                 // already on screen and is the thing the visitor just asked for.
                 // Deferring it would leave the frame empty on open.
                 <img
-                  src={shown.thumbnail}
+                  src={safeThumbnail}
                   alt={shown.title}
                   loading="eager"
                   decoding="async"
                   className="h-full w-full object-cover"
+                  onError={hideBrokenThumbnail}
                 />
               ) : (
                 <div
@@ -125,7 +129,7 @@ export default function TemplateDetailModal({
             </div>
 
             {!embedUrl && (
-              <p className="type-micro mt-4 text-white/25">
+              <p className="type-micro mt-4 text-white/50">
                 Full preview video available on the story page
               </p>
             )}
@@ -140,7 +144,7 @@ export default function TemplateDetailModal({
                     {shown.accent}
                   </span>
                 )}
-                <span className="type-micro text-white/30">{shown.category}</span>
+                <span className="type-micro text-white/50">{shown.category}</span>
               </div>
 
               <h2 className="type-major mt-6 text-white">{shown.title}</h2>
@@ -176,7 +180,7 @@ export default function TemplateDetailModal({
 
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <div>
-                  <p className="type-micro mb-2 text-white/25">One-time payment</p>
+                  <p className="type-micro mb-2 text-white/50">One-time payment</p>
                   <div className="flex items-baseline gap-3">
                     <span className="text-4xl font-semibold tracking-tight text-white">
                       {formatUsdPrice
@@ -184,7 +188,7 @@ export default function TemplateDetailModal({
                         : shown.price}
                     </span>
                     {hasDiscount && formatUsdPrice && (
-                      <span className="text-lg text-white/30 line-through">
+                      <span className="text-lg text-white/50 line-through">
                         {formatUsdPrice(originalPrice)}
                       </span>
                     )}

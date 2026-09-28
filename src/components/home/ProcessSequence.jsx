@@ -2,6 +2,7 @@ import { Check, Link2, MousePointerClick, Sparkles } from 'lucide-react';
 import Atmosphere from '../fx/Atmosphere';
 import Scene from '../fx/Scene';
 import useTemplates from '../../hooks/useTemplates';
+import { sanitizeExternalUrl } from '../../utils/externalUrl';
 
 const STEPS = [
   {
@@ -118,6 +119,8 @@ const itemStyle = ({ travel, anchor }, index) => ({
 
 /** Browser chrome wrapper — the shell every artifact state is built on. */
 function Chrome({ image, showUrl = false, url = '', children }) {
+  const safeImage = sanitizeExternalUrl(image);
+
   return (
     <div className="glass h-full w-full overflow-hidden rounded-[18px] shadow-[0_40px_110px_-40px_rgba(0,0,0,0.95)]">
       <div className="flex items-center gap-1.5 border-b border-white/[0.07] bg-black/45 px-3 py-2">
@@ -125,15 +128,15 @@ function Chrome({ image, showUrl = false, url = '', children }) {
         <span className="h-1.5 w-1.5 rounded-full bg-white/15" />
         <span className="h-1.5 w-1.5 rounded-full bg-white/10" />
         {showUrl && (
-          <span className="ml-2 truncate rounded bg-white/[0.04] px-2 py-0.5 text-[8px] tracking-[0.12em] text-white/35">
+          <span className="ml-2 truncate rounded bg-white/[0.04] px-2 py-0.5 text-[8px] tracking-[0.12em] text-white/60">
             {url}
           </span>
         )}
       </div>
       <div className="relative h-[calc(100%-1.9rem)]">
-        {image ? (
+        {safeImage ? (
           <img
-            src={image}
+            src={safeImage}
             alt=""
             loading="lazy"
             decoding="async"
@@ -206,7 +209,7 @@ function Artifact({ index, images }) {
 
         <div className="glass absolute -bottom-7 -left-4 w-[72%] space-y-3 rounded-2xl p-4 sm:-left-8">
           <div>
-            <p className="type-micro mb-1.5 text-white/30">Their name</p>
+            <p className="type-micro mb-1.5 text-white/50">Their name</p>
             <p className="type-editorial text-xl text-white">
               Ayesha
               <span className="ml-0.5 inline-block h-5 w-0.5 translate-y-0.5 animate-pulse bg-pink-400 align-middle" />
@@ -225,7 +228,7 @@ function Artifact({ index, images }) {
                 style={{ background: color }}
               />
             ))}
-            <span className="type-micro ml-auto text-white/25">+ 6 photos</span>
+            <span className="type-micro ml-auto text-white/50">+ 6 photos</span>
           </div>
         </div>
       </div>
@@ -250,7 +253,7 @@ function Artifact({ index, images }) {
         <p className="mt-2.5 truncate rounded-lg bg-black/35 px-3 py-2 text-xs text-white/65">
           linklore.site/for-ayesha
         </p>
-        <p className="type-micro mt-2.5 text-emerald-200/50">Delivered · 1 day</p>
+        <p className="type-micro mt-2.5 text-emerald-200/70">Delivered · 1 day</p>
       </div>
     </div>
   );
@@ -399,7 +402,7 @@ export default function ProcessSequence() {
                   never drift out of step with the pin the way an
                   IntersectionObserver-derived counter did. */}
               <p
-                className="type-micro flex items-baseline gap-1.5 tabular-nums text-white/30"
+                className="type-micro flex items-baseline gap-1.5 tabular-nums text-white/50"
                 aria-hidden="true"
               >
                 <span className="relative inline-block h-[1em] w-[2ch] text-right">
@@ -413,7 +416,7 @@ export default function ProcessSequence() {
                     </span>
                   ))}
                 </span>
-                <span className="text-white/15">/ 03</span>
+                <span className="text-white/50">/ 03</span>
               </p>
             </div>
           </div>

@@ -28,7 +28,7 @@ function NavButton({ children, ...rest }) {
   return (
     <button
       type="button"
-      className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+      className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
       {...rest}
     >
       {children}
@@ -51,23 +51,23 @@ export default function SiteFooter({ className = '' }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-9 py-11 sm:gap-x-8 sm:gap-y-12 sm:py-14 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
           <p className="brand-mark text-2xl font-bold tracking-tight">LinkLore</p>
-          <p className="mt-5 max-w-xs text-[0.875rem] leading-7 text-white/45">
+          <p className="mt-5 max-w-xs text-[0.875rem] leading-7 text-white/60">
             We started LinkLore to turn ordinary moments into unforgettable digital
             gifts — because some memories deserve more than a text message.
           </p>
-          <p className="type-editorial mt-5 text-[0.9375rem] italic text-white/30">
+          <p className="type-editorial mt-5 text-[0.9375rem] italic text-white/50">
             Personally crafted, not mass-produced.
           </p>
         </div>
 
         <div>
-          <p className="type-micro mb-3 text-white/30 sm:mb-6">Quick links</p>
+          <p className="type-micro mb-3 text-white/50 sm:mb-6">Quick links</p>
           <div className="flex flex-col gap-1 sm:gap-3.5">
             <NavButton onClick={() => goToSection('home')}>Home</NavButton>
             <NavButton onClick={() => goToSection('templates')}>Templates</NavButton>
             <Link
               to="/about"
-              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               About
             </Link>
@@ -77,7 +77,7 @@ export default function SiteFooter({ className = '' }) {
             <NavButton onClick={() => goToSection('faq')}>FAQ</NavButton>
             <Link
               to="/privacy-policy"
-              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               Privacy policy
             </Link>
@@ -85,7 +85,7 @@ export default function SiteFooter({ className = '' }) {
         </div>
 
         <div>
-          <p className="type-micro mb-3 text-white/30 sm:mb-6">Browse by occasion</p>
+          <p className="type-micro mb-3 text-white/50 sm:mb-6">Browse by occasion</p>
           <div className="flex flex-col gap-1 sm:gap-3.5">
             {OCCASIONS.map((occasion) => (
               <NavButton key={occasion} onClick={() => goToCategory(occasion)}>
@@ -96,13 +96,13 @@ export default function SiteFooter({ className = '' }) {
         </div>
 
         <div className="col-span-2 sm:col-span-1">
-          <p className="type-micro mb-3 text-white/30 sm:mb-6">Get in touch</p>
+          <p className="type-micro mb-3 text-white/50 sm:mb-6">Get in touch</p>
           <div className="flex flex-col gap-1 sm:gap-3.5">
             <a
               href="https://wa.me/923012895948"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               <MessageCircle size={15} />
               +92 301 2895948
@@ -111,7 +111,7 @@ export default function SiteFooter({ className = '' }) {
               href="https://www.instagram.com/wahajdev13/"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center gap-2 -ml-2 px-2 text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               <InstagramIcon />
               @wahajdev13
@@ -120,7 +120,7 @@ export default function SiteFooter({ className = '' }) {
               href="https://wa.me/923012895948?text=Hi%2C%20I%20have%20a%20question%20about%20refunds"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/45 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
+              className="footer-link flex min-h-11 min-w-11 w-fit items-center -ml-2 px-2 text-left text-[0.875rem] sm:ml-0 sm:px-0 text-white/60 transition-colors duration-300 hover:text-pink-300 sm:min-h-0"
             >
               Refunds &amp; changes
             </a>
@@ -130,7 +130,7 @@ export default function SiteFooter({ className = '' }) {
 
       <div className="hairline" />
 
-      <div className="flex flex-col items-center justify-between gap-3 pt-7 text-[0.75rem] text-white/30 sm:flex-row">
+      <div className="flex flex-col items-center justify-between gap-3 pt-7 text-[0.75rem] text-white/50 sm:flex-row">
         <p>© 2026 LinkLore. All rights reserved.</p>
         <p>Made with care, one story at a time.</p>
       </div>

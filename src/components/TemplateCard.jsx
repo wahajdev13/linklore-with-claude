@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Eye } from 'lucide-react';
 import driftPx from '../lib/drift';
 import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
+import { sanitizeExternalUrl } from '../utils/externalUrl';
 
 /**
  * One product card, shared by the home catalog and the related-stories rail on a
@@ -45,6 +46,7 @@ export default function TemplateCard({
   const hasDiscount = Number.isFinite(discount) && discount > 0;
   const originalPrice = parseUsdAmount(template.price);
   const discountedPrice = getDiscountedUsdAmount(template.price, template.discount);
+  const safeThumbnail = sanitizeExternalUrl(template.thumbnail);
 
   return (
     <div
@@ -56,21 +58,26 @@ export default function TemplateCard({
         <article className="group glass card-glow-trace card-lift relative flex h-full flex-col overflow-hidden rounded-[20px] transition-[border-color,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-pink-400/30">
           <div className="relative aspect-[4/3] overflow-hidden">
             <div className="drift-media">
-              {template.thumbnail ? (
+              {safeThumbnail ? (
                 <img
-                  src={template.thumbnail}
+                  src={safeThumbnail}
                   alt=""
                   loading={eager ? 'eager' : 'lazy'}
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                  onError={(e) => {
+                    // Hide the broken image and reveal the gradient fallback behind it.
+                    e.currentTarget.style.display = 'none';
+                  }}
                 />
-              ) : (
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${
-                    template.gradient || 'from-pink-500/35 to-purple-600/35'
-                  }`}
-                />
-              )}
+              ) : null}
+              {/* Gradient fallback — always rendered beneath the img so it shows
+                  immediately when thumbnail is absent and after onError hides it. */}
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${
+                  template.gradient || 'from-pink-500/35 to-purple-600/35'
+                }`}
+              />
             </div>
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
@@ -114,7 +121,7 @@ export default function TemplateCard({
               </Link>
             </h3>
 
-            <p className="mb-5 mt-2 line-clamp-2 text-[0.8125rem] leading-6 text-white/45">
+            <p className="mb-5 mt-2 line-clamp-2 text-[0.8125rem] leading-6 text-white/60">
               {template.description}
             </p>
 
@@ -127,7 +134,7 @@ export default function TemplateCard({
                   {formatUsdPrice(discountedPrice)}
                 </span>
                 {hasDiscount && (
-                  <span className="text-[0.8125rem] tabular-nums text-white/30 line-through">
+                  <span className="text-[0.8125rem] tabular-nums text-white/50 line-through">
                     {formatUsdPrice(originalPrice)}
                   </span>
                 )}
@@ -135,7 +142,7 @@ export default function TemplateCard({
 
               <span
                 aria-hidden="true"
-                className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-medium text-white/40 transition-colors duration-300 group-hover:text-pink-200"
+                className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-medium text-white/60 transition-colors duration-300 group-hover:text-pink-200"
               >
                 View
                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />

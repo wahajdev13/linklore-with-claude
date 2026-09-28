@@ -23,6 +23,8 @@ import useCurrencyPricing from '../hooks/useCurrencyPricing';
 import useTemplates from '../hooks/useTemplates';
 import paypalLogo from '../assets/paypal-logo.svg';
 import { getDiscountedUsdAmount, parseUsdAmount } from '../utils/currency';
+import { sanitizeExternalUrl } from '../utils/externalUrl';
+import hideBrokenThumbnail from '../utils/imageFallback';
 import { getYouTubeEmbedUrl } from '../utils/video';
 
 const PERKS = [
@@ -139,6 +141,8 @@ export default function TemplatePage() {
   const displayedPrice = getDiscountedUsdAmount(template.price, template.discount);
   const originalPrice = parseUsdAmount(template.price);
   const embedUrl = getYouTubeEmbedUrl(template.videoLink);
+  const safeThumbnail = sanitizeExternalUrl(template.thumbnail);
+  const safeLiveDemoUrl = sanitizeExternalUrl(template.liveDemoUrl);
 
   return (
     <div className="relative text-white">
@@ -186,7 +190,7 @@ export default function TemplatePage() {
                 state: { scrollToCategory: template.category || 'All' },
               })
             }
-            className="type-micro -ml-1 flex min-h-11 items-center gap-2 px-1 text-white/35 transition-colors duration-300 hover:text-white/70"
+            className="type-micro -ml-1 flex min-h-11 items-center gap-2 px-1 text-white/60 transition-colors duration-300 hover:text-white/70"
             data-reveal="rise"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -221,13 +225,13 @@ export default function TemplatePage() {
                 data-reveal="rise"
                 style={{ '--reveal-delay': '320ms' }}
               >
-                <p className="type-micro mb-3 text-white/25">One-time payment</p>
+                <p className="type-micro mb-3 text-white/50">One-time payment</p>
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span className="text-[clamp(2.5rem,4vw,3.5rem)] font-semibold leading-none tracking-[-0.04em] text-white">
                     {formatUsdPrice(displayedPrice)}
                   </span>
                   {hasDiscount && (
-                    <span className="text-lg text-white/30 line-through">
+                    <span className="text-lg text-white/50 line-through">
                       {formatUsdPrice(originalPrice)}
                     </span>
                   )}
@@ -277,13 +281,14 @@ export default function TemplatePage() {
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
                         />
-                      ) : template.thumbnail ? (
+                      ) : safeThumbnail ? (
                         <img
-                          src={template.thumbnail}
+                          src={safeThumbnail}
                           alt={template.title}
                           loading="eager"
                           decoding="async"
                           className="h-full w-full object-cover"
+                          onError={hideBrokenThumbnail}
                         />
                       ) : (
                         <div
@@ -301,7 +306,7 @@ export default function TemplatePage() {
                   </div>
                 </Tilt>
 
-                {template.liveDemoUrl && (
+                {safeLiveDemoUrl && (
                   /* Neutral outline, not a pink-tinted one. This is the secondary
                      action on the page — the primary is the order form's submit,
                      two columns over — and two pink buttons is two primaries.
@@ -310,7 +315,7 @@ export default function TemplatePage() {
                      `transform`, since that is what Tailwind v4's `-translate-y-*`
                      and `scale-*` actually write. */
                   <a
-                    href={template.liveDemoUrl}
+                    href={safeLiveDemoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="expand"
@@ -332,7 +337,7 @@ export default function TemplatePage() {
                       key={text}
                       className="surface-quiet flex flex-col gap-3 rounded-2xl p-4 text-[0.8125rem] leading-6 text-white/55"
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
+                      <Icon className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
                       {text}
                     </li>
                   ))}
@@ -343,12 +348,12 @@ export default function TemplatePage() {
             {/* Right: what's included, then the order form */}
             <div className="space-y-7 lg:col-span-5">
               <section className="surface-quiet rounded-[28px] p-7">
-                <p className="type-micro text-white/30">What you get</p>
+                <p className="type-micro text-white/50">What you get</p>
                 <ul className="mt-6 space-y-4">
                   {INCLUDED.map((item) => (
                     <li key={item} className="flex items-start gap-3">
                       <CheckCheck
-                        className="mt-1 h-4 w-4 shrink-0 text-white/35"
+                        className="mt-1 h-4 w-4 shrink-0 text-white/60"
                         aria-hidden="true"
                       />
                       <span className="text-[0.875rem] leading-7 text-white/60">
@@ -365,7 +370,7 @@ export default function TemplatePage() {
               />
 
               <section className="surface-quiet rounded-[28px] p-6">
-                <p className="type-micro mb-5 text-center text-white/30">
+                <p className="type-micro mb-5 text-center text-white/50">
                   Accepted payment methods
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -408,7 +413,7 @@ export default function TemplatePage() {
           <div className="shell relative">
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div>
-                <p className="type-micro text-white/30" data-reveal="rise">
+                <p className="type-micro text-white/50" data-reveal="rise">
                   Keep looking
                 </p>
                 <h2
@@ -427,7 +432,7 @@ export default function TemplatePage() {
                     state: { scrollToCategory: template.category || 'All' },
                   })
                 }
-                className="type-micro -ml-1 inline-flex min-h-11 items-center px-1 text-white/40 transition-colors duration-300 hover:text-pink-200"
+                className="type-micro -ml-1 inline-flex min-h-11 items-center px-1 text-white/60 transition-colors duration-300 hover:text-pink-200"
               >
                 See the whole gallery
               </button>

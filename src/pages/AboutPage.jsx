@@ -222,7 +222,7 @@ export default function AboutPage() {
                   />
                 </div>
 
-                <p className="mt-4 text-[0.875rem] leading-7 text-white/45">
+                <p className="mt-4 text-[0.875rem] leading-7 text-white/60">
                   {description}
                 </p>
               </article>

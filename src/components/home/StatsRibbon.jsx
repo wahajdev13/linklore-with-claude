@@ -142,7 +142,7 @@ export default function StatsRibbon() {
           <p className="type-micro text-pink-300/70" data-reveal="rise">
             Moments, counted in feelings
           </p>
-          <p className="type-micro text-white/20">Since 2024</p>
+          <p className="type-micro text-white/50">Since 2024</p>
         </div>
 
         <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
@@ -169,7 +169,7 @@ export default function StatsRibbon() {
                   </p>
                   <div className="hairline my-5" />
                   <p className="text-[0.9375rem] font-medium text-white/80">{stat.label}</p>
-                  <p className="mt-1.5 text-[0.8125rem] leading-6 text-white/35">{stat.sub}</p>
+                  <p className="mt-1.5 text-[0.8125rem] leading-6 text-white/60">{stat.sub}</p>
                 </div>
               </div>
             </div>

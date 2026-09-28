@@ -42,7 +42,7 @@ function Chip({ active, children, ...rest }) {
       className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 py-2 text-[0.8125rem] font-medium transition-colors duration-300 ${
         active
           ? 'border-pink-400/45 bg-pink-500/12 text-white'
-          : 'border-white/[0.08] bg-white/[0.02] text-white/45 hover:border-white/20 hover:text-white/80'
+          : 'border-white/[0.08] bg-white/[0.02] text-white/60 hover:border-white/20 hover:text-white/80'
       }`}
       {...rest}
     >
@@ -215,7 +215,7 @@ export default function TemplateUniverse() {
 
           <div className="col-span-12 lg:col-span-5 lg:col-start-8">
             <p
-              className="text-[0.9375rem] leading-7 text-white/45"
+              className="text-[0.9375rem] leading-7 text-white/60"
               data-reveal="rise"
               style={{ '--reveal-delay': '180ms' }}
             >
@@ -234,7 +234,7 @@ export default function TemplateUniverse() {
           style={{ '--reveal-delay': '260ms' }}
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-x-4">
-            <p className="type-micro shrink-0 text-white/25 sm:w-[5.5rem]">
+            <p className="type-micro shrink-0 text-white/50 sm:w-[5.5rem]">
               Occasion
             </p>
             <div className="no-scrollbar rail-fade flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
@@ -253,7 +253,7 @@ export default function TemplateUniverse() {
           <div className="hairline" />
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-x-4">
-            <p className="type-micro shrink-0 text-white/25 sm:w-[5.5rem]">Price</p>
+            <p className="type-micro shrink-0 text-white/50 sm:w-[5.5rem]">Price</p>
             <div className="no-scrollbar rail-fade flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
               {PRICE_RANGES.map((option) => (
                 <Chip
@@ -281,7 +281,7 @@ export default function TemplateUniverse() {
           data-reveal="rise"
           style={{ '--reveal-delay': '300ms' }}
         >
-          <p className="type-micro tabular-nums text-white/40" aria-live="polite">
+          <p className="type-micro tabular-nums text-white/60" aria-live="polite">
             {loading
               ? 'Loading'
               : `${matches.length} ${matches.length === 1 ? 'story' : 'stories'}`}
@@ -320,7 +320,7 @@ export default function TemplateUniverse() {
           ) : error ? (
             <div className="glass flex flex-col items-center rounded-[20px] border-dashed border-pink-400/25 px-8 py-16 text-center">
               <p className="max-w-md text-white/75">{error}</p>
-              <p className="mt-2 text-xs text-white/35">
+              <p className="mt-2 text-xs text-white/60">
                 Nothing is wrong with your order — the gallery just didn&rsquo;t load.
               </p>
               <button

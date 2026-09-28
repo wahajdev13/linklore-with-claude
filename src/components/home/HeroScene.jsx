@@ -7,6 +7,8 @@ import Scene from '../fx/Scene';
 import useGoToSection from '../../hooks/useGoToSection';
 import usePointerVars from '../../hooks/usePointerVars';
 import useTemplates from '../../hooks/useTemplates';
+import { sanitizeExternalUrl } from '../../utils/externalUrl';
+import hideBrokenThumbnail from '../../utils/imageFallback';
 
 const TRUST = [
   { icon: Clock3, label: '1–2 day delivery' },
@@ -57,26 +59,29 @@ const FALLBACK_GRADIENTS = [
  * filled in afterwards — the worst possible first impression.
  */
 function PreviewFrame({ template, gradient, label, priority = false }) {
+  const safeThumbnail = sanitizeExternalUrl(template?.thumbnail);
+
   return (
     <div className="glass overflow-hidden rounded-[18px] shadow-[0_30px_80px_-28px_rgba(0,0,0,0.85)]">
       <div className="flex items-center gap-1.5 border-b border-white/[0.07] bg-black/40 px-3 py-2">
         <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
         <span className="h-1.5 w-1.5 rounded-full bg-white/15" />
         <span className="h-1.5 w-1.5 rounded-full bg-white/10" />
-        <span className="ml-2 truncate text-[8px] tracking-[0.14em] text-white/30">
+        <span className="ml-2 truncate text-[8px] tracking-[0.14em] text-white/50">
           linklore.site/{label}
         </span>
       </div>
 
       <div className="relative aspect-[4/3] overflow-hidden">
-        {template?.thumbnail ? (
+        {safeThumbnail ? (
           <img
-            src={template.thumbnail}
+            src={safeThumbnail}
             alt=""
             loading="eager"
             fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
+            onError={hideBrokenThumbnail}
           />
         ) : (
           <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
@@ -310,7 +315,7 @@ export default function HeroScene() {
                 {TRUST.map(({ icon: Icon, label }, index) => (
                   <li
                     key={label}
-                    className="flex items-center gap-2 text-[0.8125rem] text-white/45"
+                    className="flex items-center gap-2 text-[0.8125rem] text-white/60"
                     data-reveal="rise"
                     style={{ '--reveal-delay': `${700 + index * 80}ms` }}
                   >
@@ -325,14 +330,14 @@ export default function HeroScene() {
 
               <div className="flex items-center gap-6">
                 {templates.length > 0 && (
-                  <p className="type-micro text-white/25">
+                  <p className="type-micro text-white/50">
                     {templates.length} stories live
                   </p>
                 )}
                 <button
                   type="button"
                   onClick={() => goToSection('templates')}
-                  className="group flex min-h-11 items-center gap-3 text-white/40 transition-colors hover:text-white/80"
+                  className="group flex min-h-11 items-center gap-3 text-white/60 transition-colors hover:text-white/80"
                 >
                   <span className="type-micro">Scroll</span>
                   <span className="relative block h-8 w-px overflow-hidden bg-white/15">

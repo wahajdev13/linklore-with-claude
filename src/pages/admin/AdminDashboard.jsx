@@ -4,6 +4,8 @@ import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc, query, orderBy 
 import { db } from '../../firebase';
 import { auth } from '../../firebaseAuth';
 import useScrollLock from '../../hooks/useScrollLock';
+import { sanitizeExternalUrl } from '../../utils/externalUrl';
+import { getYouTubeEmbedUrl } from '../../utils/video';
 
 const ORDER_STATUSES = ['New', 'Contacted', 'Delivered'];
 const CATEGORIES = ['Memories', 'Proposal', 'Valentine', 'Birthday', 'Anniversary', 'Apology'];
@@ -21,6 +23,22 @@ const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible
 const fieldClass = 'w-full bg-[#1A1A24] border border-white/[0.06] hover:border-white/[0.12] rounded-xl px-4 py-3 text-sm placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/25 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition-all';
 const fieldLabelClass = 'block text-[11px] uppercase tracking-[0.16em] text-white/40 mb-2 font-medium';
 const hintClass = 'text-[11px] text-white/28 mt-1.5 leading-relaxed';
+
+function validateTemplateUrls({ thumbnail, liveDemoUrl, videoLink }) {
+  if (!sanitizeExternalUrl(thumbnail)) {
+    return 'Thumbnail URL must start with http:// or https://.';
+  }
+
+  if (liveDemoUrl && !sanitizeExternalUrl(liveDemoUrl)) {
+    return 'Live demo URL must start with http:// or https://.';
+  }
+
+  if (videoLink && !getYouTubeEmbedUrl(videoLink)) {
+    return 'Video link must be a valid YouTube URL.';
+  }
+
+  return '';
+}
 
 // Pure module-level helpers — no component state, no hooks.
 // Defined here so Date.now() is not called inside a component body during
@@ -225,6 +243,11 @@ export default function AdminDashboard() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    const urlError = validateTemplateUrls(formData);
+    if (urlError) {
+      setErrorMsg(urlError);
+      return;
+    }
     setIsSaving(true);
     try {
       if (editingId) {
@@ -426,6 +449,9 @@ export default function AdminDashboard() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {templates.map((template) => (
+              (() => {
+                const safeThumbnail = sanitizeExternalUrl(template.thumbnail);
+                return (
               <div
                 key={template.id}
                 onClick={() => handleEdit(template)}
@@ -437,8 +463,8 @@ export default function AdminDashboard() {
               >
                 {/* Image Section */}
                 <div className="relative aspect-[4/3] rounded-t-2xl overflow-hidden bg-black/50 shrink-0">
-                  {template.thumbnail ? (
-                    <img src={template.thumbnail} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  {safeThumbnail ? (
+                    <img src={safeThumbnail} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   ) : (
                     <div className={`w-full h-full bg-gradient-to-br ${template.gradient}`} />
                   )}
@@ -506,6 +532,8 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </div>
+                );
+              })()
             ))}
           </div>
         )}
@@ -754,9 +782,9 @@ export default function AdminDashboard() {
             <div>
               <label className={fieldLabelClass}>Preview</label>
               <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-black/40 border border-white/[0.06]">
-                {formData.thumbnail ? (
+                {sanitizeExternalUrl(formData.thumbnail) ? (
                   <img
-                    src={formData.thumbnail}
+                    src={sanitizeExternalUrl(formData.thumbnail)}
                     alt=""
                     className="w-full h-full object-cover"
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}

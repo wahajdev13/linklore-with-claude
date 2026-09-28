@@ -86,11 +86,11 @@ export default function FaqScene() {
                 as="h2"
                 className="type-major settle mt-6 text-white"
                 data-settle
-                lines={['Everything', <span key="b" className="text-white/45">you asked</span>]}
+                lines={['Everything', <span key="b" className="text-white/60">you asked</span>]}
               />
 
               <p
-                className="mt-7 max-w-xs text-[0.9375rem] leading-7 text-white/45"
+                className="mt-7 max-w-xs text-[0.9375rem] leading-7 text-white/60"
                 data-reveal="rise"
                 style={{ '--reveal-delay': '200ms' }}
               >
@@ -135,7 +135,7 @@ export default function FaqScene() {
                     >
                       <span
                         className={`type-micro mt-2 shrink-0 tabular-nums transition-colors duration-300 ${
-                          isOpen ? 'text-pink-300' : 'text-white/25'
+                          isOpen ? 'text-pink-300' : 'text-white/50'
                         }`}
                       >
                         {String(index + 1).padStart(2, '0')}
@@ -159,7 +159,7 @@ export default function FaqScene() {
                         className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[rotate,border-color,background-color,color] duration-500 ${
                           isOpen
                             ? 'rotate-[135deg] border-pink-400/40 bg-pink-500/15 text-pink-200'
-                            : 'border-white/10 text-white/40 group-hover:border-white/25'
+                            : 'border-white/10 text-white/60 group-hover:border-white/25'
                         }`}
                       >
                         <Plus className="h-4 w-4" />

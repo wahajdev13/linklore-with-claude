@@ -151,7 +151,7 @@ function VoiceCard({ testimonial, driftIndex = null }) {
 
       <div className="relative mb-5 flex items-center gap-2">
         <Stars rating={testimonial.rating} />
-        <span className="text-[11px] font-semibold text-white/35">
+        <span className="text-[11px] font-semibold text-white/60">
           {testimonial.rating.toFixed(1)}
         </span>
         <span className="sr-only">out of 5 stars</span>
@@ -172,7 +172,7 @@ function VoiceCard({ testimonial, driftIndex = null }) {
           <p className="truncate text-[0.8125rem] font-semibold text-white">
             {testimonial.name}
           </p>
-          <p className="type-micro mt-1 text-pink-300/60">{testimonial.occasion}</p>
+          <p className="type-micro mt-1 text-pink-300/70">{testimonial.occasion}</p>
         </div>
       </footer>
     </article>
@@ -222,14 +222,14 @@ export default function VoicesWall() {
               lines={[
                 'She screenshotted every',
                 'single page and sent it',
-                <span key="c" className="text-white/45">
+                <span key="c" className="text-white/60">
                   to her friends. That&rsquo;s the review.
                 </span>,
               ]}
             />
 
             <p
-              className="type-micro mt-8 text-white/30"
+              className="type-micro mt-8 text-white/50"
               data-reveal="rise"
               style={{ '--reveal-delay': '400ms' }}
             >
@@ -249,7 +249,7 @@ export default function VoicesWall() {
               <div className="mt-3">
                 <Stars rating={average} />
               </div>
-              <p className="mt-4 text-[0.8125rem] leading-6 text-white/45">
+              <p className="mt-4 text-[0.8125rem] leading-6 text-white/60">
                 Average across {TESTIMONIALS.length} delivered stories.
               </p>
             </div>

@@ -7,6 +7,8 @@ import Tilt from '../fx/Tilt';
 import useCurrencyPricing from '../../hooks/useCurrencyPricing';
 import useTemplates from '../../hooks/useTemplates';
 import { getDiscountedUsdAmount } from '../../utils/currency';
+import { sanitizeExternalUrl } from '../../utils/externalUrl';
+import hideBrokenThumbnail from '../../utils/imageFallback';
 import { isReducedMotion, primeStage, stage, subscribe } from '../../lib/stage';
 
 /** Seconds between automatic advances. `subscribe` hands out `dt` in seconds. */
@@ -186,9 +188,9 @@ export default function FeaturedShowcase() {
         <div className="shell relative w-full">
           <div className="flex items-center justify-between gap-6">
             <p className="type-micro text-pink-300/80">002 — In the spotlight</p>
-            <p className="type-micro tabular-nums text-white/30">
+            <p className="type-micro tabular-nums text-white/50">
               {String(Math.min(active + 1, Math.max(count, 1))).padStart(2, '0')}
-              <span className="text-white/15"> / {String(count).padStart(2, '0')}</span>
+              <span className="text-white/50"> / {String(count).padStart(2, '0')}</span>
             </p>
           </div>
 
@@ -224,6 +226,7 @@ export default function FeaturedShowcase() {
                   ) : (
                     featured.map((template, index) => {
                       const isActive = index === active;
+                      const safeThumbnail = sanitizeExternalUrl(template.thumbnail);
                       return (
                         <div
                           key={template.id}
@@ -239,13 +242,14 @@ export default function FeaturedShowcase() {
                             transform: isActive ? 'scale(1)' : 'scale(1.04)',
                           }}
                         >
-                          {template.thumbnail ? (
+                          {safeThumbnail ? (
                             <img
-                              src={template.thumbnail}
+                              src={safeThumbnail}
                               alt={isActive ? template.title : ''}
                               loading="lazy"
                               decoding="async"
                               className="h-full w-full object-cover"
+                              onError={hideBrokenThumbnail}
                             />
                           ) : (
                             <div
@@ -322,7 +326,7 @@ export default function FeaturedShowcase() {
             {/* Metadata deliberately escaping the frame on both sides. */}
             <p
               aria-hidden="true"
-              className="type-micro pointer-events-none absolute -left-2 top-1/2 hidden -translate-y-1/2 text-white/20 xl:block"
+              className="type-micro pointer-events-none absolute -left-2 top-1/2 hidden -translate-y-1/2 text-white/50 xl:block"
               style={{ writingMode: 'vertical-rl' }}
             >
               {current?.category || 'Story'} · hand-built

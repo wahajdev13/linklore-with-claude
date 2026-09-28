@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import useCurrencyPricing from '../hooks/useCurrencyPricing';
+import useFocusTrap from '../hooks/useFocusTrap';
 import useGoToCategory from '../hooks/useGoToCategory';
 import useGoToSection from '../hooks/useGoToSection';
 import useScrollLock from '../hooks/useScrollLock';
@@ -30,6 +32,7 @@ export default function Navbar() {
   const activeSection = location.pathname === '/' ? spySection : '';
 
   const currencyMenuRef = useRef(null);
+  const currencyPromptRef = useRef(null);
   const menuOverlayRef = useRef(null);
   const railRef = useRef(null);
   const scrolledRef = useRef(false);
@@ -144,6 +147,12 @@ export default function Navbar() {
   useScrollLock(isMenuOpen);
   useScrollLock(showCurrencyPrompt);
 
+  // Both of these are `aria-modal` dialogs, which constrains assistive tech but
+  // leaves the tab order alone — so without a trap the page behind the scrim
+  // stays reachable. See the hook.
+  useFocusTrap(showCurrencyPrompt, currencyPromptRef);
+  useFocusTrap(isMenuOpen, menuOverlayRef);
+
   const handleNav = (sectionId) => {
     goToSection(sectionId);
     setIsMenuOpen(false);
@@ -169,15 +178,23 @@ export default function Navbar() {
       </div>
 
       {/* ── First-visit currency choice ── */}
-      {/* No `backdrop-filter` on the scrim: it is `bg-[#04040a]/80` over the
+      {/* Portalled to <body>, for a reason unrelated to stacking: `Navbar` renders
+          above the page's own content, so an `<h2>` sitting in this panel was the
+          first heading in the document on every first visit — the `<h1>` of the
+          page behind it came second. A portal appends after `#root`, which puts
+          the document outline back in order whether or not the panel is showing.
+
+          No `backdrop-filter` on the scrim: it is `bg-[#04040a]/80` over the
           particle canvas, which repaints every frame, so the Gaussian can never be
           cached — it would be re-run over the full viewport, per frame, and then
           80% covered by near-black paint. `.glass-blur` on the panel itself stays;
           that one is small and static. */}
-      {showCurrencyPrompt && (
-        <div className="fixed inset-0 z-[75] overflow-y-auto overscroll-contain bg-[#04040a]/80 px-4 py-6">
+      {showCurrencyPrompt &&
+        createPortal(
+          <div className="fixed inset-0 z-[75] overflow-y-auto overscroll-contain bg-[#04040a]/80 px-4 py-6">
           <div className="flex min-h-full items-center justify-center">
           <div
+            ref={currencyPromptRef}
             role="dialog"
             aria-modal="true"
             aria-label="Choose your currency"
@@ -222,7 +239,7 @@ export default function Navbar() {
                         className={`type-micro rounded-full border px-2.5 py-1.5 ${
                           isActive
                             ? 'border-pink-400/30 bg-pink-500/15 text-pink-100'
-                            : 'border-white/[0.08] text-white/40'
+                            : 'border-white/[0.08] text-white/60'
                         }`}
                       >
                         {isUpdatingCurrency && isActive ? '···' : option.currency}
@@ -243,7 +260,8 @@ export default function Navbar() {
             </div>
           </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── Floating pill ── */}
@@ -348,7 +366,7 @@ export default function Navbar() {
                     : 'pointer-events-none -translate-y-2 opacity-0'
                 }`}
               >
-                <p className="type-micro px-3 py-2.5 text-white/25">Currency</p>
+                <p className="type-micro px-3 py-2.5 text-white/50">Currency</p>
                 {currencyOptions.map((option) => {
                   const isActive =
                     option.countryCode === activeCurrency.countryCode;
@@ -367,7 +385,7 @@ export default function Navbar() {
                       }`}
                     >
                       <span className="text-[0.875rem]">{option.countryName}</span>
-                      <span className="type-micro text-white/35">
+                      <span className="type-micro text-white/60">
                         {option.currency}
                       </span>
                     </button>
@@ -473,7 +491,7 @@ export default function Navbar() {
           <div className="mt-auto space-y-6">
             <div className="hairline" />
             <div>
-              <p className="type-micro mb-4 text-white/25">By occasion</p>
+              <p className="type-micro mb-4 text-white/50">By occasion</p>
               <div className="flex flex-wrap gap-2">
                 {OCCASIONS.map((occasion) => (
                   <button

@@ -1,14 +1,18 @@
 import { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Link, Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import CursorAura from './components/fx/CursorAura';
 import PageTransition from './components/fx/PageTransition';
 import ParticleField from './components/fx/ParticleField';
 import Home from './pages/Home';
 import TemplatePage from './pages/TemplatePage';
-import AboutPage from './pages/AboutPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import { CurrencyPricingProvider } from './hooks/useCurrencyPricing';
+
+// Standing pages nobody lands on first. Eagerly imported they sat on the
+// critical path every customer downloads — the privacy policy alone is ~350
+// lines of copy — for routes reached only from a footer link.
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 
 // The admin area is for one person and never reached from the storefront, so it
 // is kept out of the bundle every customer downloads.
@@ -21,15 +25,15 @@ function NotFound() {
     <div className="flex min-h-[100svh] flex-col items-center justify-center gap-4 text-center px-6">
       <p className="type-micro text-pink-400">404</p>
       <h1 className="type-major text-white">Page not found</h1>
-      <p className="text-white/40 text-sm max-w-xs">
+      <p className="text-white/60 text-sm max-w-xs">
         The page you&rsquo;re looking for doesn&rsquo;t exist or has been moved.
       </p>
-      <a
-        href="/"
+      <Link
+        to="/"
         className="mt-2 px-6 py-2.5 rounded-xl bg-white text-black text-sm font-medium hover:bg-white/90 transition-colors"
       >
         Back to home
-      </a>
+      </Link>
     </div>
   );
 }

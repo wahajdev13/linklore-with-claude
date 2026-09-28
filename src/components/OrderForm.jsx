@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, FileText, MessageCircle } from 'lucide-react';
 import { saveOrder, warmOrderWriter } from '../lib/ordersStore';
 import useScrollLock from '../hooks/useScrollLock';
+import useFocusTrap from '../hooks/useFocusTrap';
 import { CURRENCY_OPTIONS } from '../utils/currency';
 
 const WHATSAPP_NUMBER = '923012895948'; // e.g. '923001234567'
@@ -24,10 +25,15 @@ const COUNTRY_NAMES = [
 // and a blanket `transition: all` was animating it on every focus of every field
 // — the one thing the performance contract forbids outright. The ring now
 // appears instantly, which is what the global `:focus-visible` outline does.
+// `text-base` (16px) below `sm`, not the 15px the rest of the form uses: iOS
+// Safari zooms the whole page when a focused field computes under 16px, and it
+// does not zoom back out. Eight fields at 15px meant every tap on the page that
+// closes the sale jolted the layout. Desktop keeps 15px, where no such rule
+// exists. Do not collapse this back to a single size.
 const inputClass =
-  'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-[0.9375rem] text-white transition-[border-color,background-color] duration-300 placeholder:text-white/25 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10';
+  'w-full rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5 text-base text-white transition-[border-color,background-color] duration-300 placeholder:text-white/50 focus:border-pink-400/50 focus:bg-black/50 focus:outline-none focus:ring-4 focus:ring-pink-500/10 sm:text-[0.9375rem]';
 const selectClass = `${inputClass} cursor-pointer appearance-none pr-11`;
-const labelClass = 'type-micro mb-3 block text-white/40';
+const labelClass = 'type-micro mb-3 block text-white/60';
 const errorClass = 'mt-2 text-xs text-red-400';
 
 /* Both states are marked at field level, which is the pairing Baymard measures
@@ -46,7 +52,7 @@ function RequiredMark() {
 
 function OptionalMark() {
   return (
-    <span className="normal-case tracking-normal text-white/25">(optional)</span>
+    <span className="normal-case tracking-normal text-white/50">(optional)</span>
   );
 }
 
@@ -56,7 +62,7 @@ function Passage({ step, title, id, children }) {
   return (
     <section aria-labelledby={id}>
       <div className="flex items-baseline gap-3.5">
-        <span aria-hidden="true" className="type-micro text-white/20">
+        <span aria-hidden="true" className="type-micro text-white/50">
           {step}
         </span>
         <h3 id={id} className="type-editorial text-[1.375rem] leading-none text-white/90">
@@ -115,6 +121,13 @@ export default function OrderForm({ templateName, displayedPrice }) {
   // `body { overflow: hidden }` alone did nothing here: the page scrolled 600px
   // behind the open review dialog. See the hook for why.
   useScrollLock(showConfirm);
+
+  // Parks Tab inside the dialog while it is open and returns focus to the
+  // "Review your order" button when it closes. Without this, keyboard users
+  // tab straight through the 80%-opaque scrim onto the invisible page behind
+  // it — Escape + scroll-lock only dealt with the visual layer.
+  const confirmDialogRef = useRef(null);
+  useFocusTrap(showConfirm, confirmDialogRef);
 
   const validate = () => {
     const e = {};
@@ -251,11 +264,11 @@ export default function OrderForm({ templateName, displayedPrice }) {
           <Check className="h-8 w-8 text-emerald-400" strokeWidth={2.5} />
         </div>
 
-        <p className="type-micro text-white/30">Order received</p>
+        <p className="type-micro text-white/50">Order received</p>
         <h3 className="type-editorial text-3xl leading-tight text-white">
           One last step on WhatsApp
         </h3>
-        <p className="max-w-sm text-[0.875rem] leading-7 text-white/45">
+        <p className="max-w-sm text-[0.875rem] leading-7 text-white/60">
           A WhatsApp tab should have opened with your order details ready to send.
           <span className="text-white/70"> Hit send there to confirm</span> — we
           usually reply within a few hours.
@@ -276,7 +289,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
         <button
           type="button"
           onClick={resetForm}
-          className="mt-1 text-xs text-white/30 underline underline-offset-4 transition-colors duration-200 hover:text-white/60"
+          className="mt-1 text-xs text-white/50 underline underline-offset-4 transition-colors duration-200 hover:text-white/60"
         >
           Place another order
         </button>
@@ -291,11 +304,11 @@ export default function OrderForm({ templateName, displayedPrice }) {
           so the accent is spent in exactly one place per screen: the filled
           action. The price below stays pink-200 because it is data, not
           decoration. */}
-      <p className="type-micro mb-4 text-white/30">Place your order</p>
+      <p className="type-micro mb-4 text-white/50">Place your order</p>
       <h2 className="type-editorial text-3xl leading-tight text-white">
         How would you like it built?
       </h2>
-      <p className="mt-4 text-[0.875rem] leading-7 text-white/45">
+      <p className="mt-4 text-[0.875rem] leading-7 text-white/60">
         Ordering{' '}
         <span className="text-white/75">{templateName || 'this template'}</span>
         {displayedPrice ? (
@@ -317,6 +330,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
               <input
                 id="order-name"
                 type="text"
+                autoComplete="name"
                 value={form.fullName}
                 onChange={set('fullName')}
                 placeholder="John Doe"
@@ -341,6 +355,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                 id="order-phone"
                 type="tel"
                 inputMode="tel"
+                autoComplete="tel"
                 value={form.phone}
                 onChange={set('phone')}
                 placeholder="+92 301 2895948"
@@ -354,7 +369,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                   {errors.phone}
                 </p>
               ) : (
-                <p id="order-phone-note" className="mt-2 text-xs text-white/25">
+                <p id="order-phone-note" className="mt-2 text-xs text-white/50">
                   Include your country code — this is how we reach you.
                 </p>
               )}
@@ -367,6 +382,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
               <input
                 id="order-email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={set('email')}
                 placeholder="john@example.com"
@@ -394,14 +410,15 @@ export default function OrderForm({ templateName, displayedPrice }) {
               <div className="relative">
                 <select
                   id="order-country"
+                  autoComplete="country-name"
                   value={form.country}
                   onChange={set('country')}
                   aria-required="true"
                   aria-invalid={errors.country ? true : undefined}
                   aria-describedby={errors.country ? 'order-country-error' : undefined}
-                  className={`${selectClass} ${form.country ? '' : 'text-white/30'}`}
+                  className={`${selectClass} ${form.country ? '' : 'text-white/50'}`}
                 >
-                  <option value="" disabled className="bg-[#0b0b12] text-white/40">
+                  <option value="" disabled className="bg-[#0b0b12] text-white/60">
                     Select your country
                   </option>
                   {COUNTRY_NAMES.map((name) => (
@@ -412,7 +429,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                 </select>
                 <ChevronDown
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30"
+                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
                 />
               </div>
               {errors.country && (
@@ -433,6 +450,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                 <input
                   id="order-country-other"
                   type="text"
+                  autoComplete="country-name"
                   value={form.countryOther}
                   onChange={set('countryOther')}
                   placeholder="Type your country"
@@ -506,7 +524,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
 
                   <p
                     className={`type-micro mb-3 ${
-                      active ? 'text-pink-200/90' : 'text-white/30'
+                      active ? 'text-pink-200/90' : 'text-white/50'
                     }`}
                   >
                     {kicker}
@@ -520,7 +538,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                   </p>
                   <p
                     className={`mt-2 text-[0.8125rem] leading-6 ${
-                      active ? 'text-white/70' : 'text-white/40'
+                      active ? 'text-white/70' : 'text-white/60'
                     }`}
                   >
                     {sub}
@@ -679,7 +697,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
                         className={`h-11 w-11 rounded-xl border text-sm font-semibold transition-[color,background-color,border-color,scale] duration-300 active:scale-95 ${
                           active
                             ? 'border-transparent bg-accent text-white'
-                            : 'border-white/[0.08] bg-black/30 text-white/45 hover:border-white/25 hover:text-white/80'
+                            : 'border-white/[0.08] bg-black/30 text-white/60 hover:border-white/25 hover:text-white/80'
                         }`}
                       >
                         {n}
@@ -726,6 +744,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
           />
 
           <div
+            ref={confirmDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Review your order"
@@ -738,11 +757,11 @@ export default function OrderForm({ templateName, displayedPrice }) {
                 scroll, so nothing can be cached and the blur is recomputed the
                 whole way down. */}
             <div className="sticky top-0 border-b border-white/[0.07] bg-[#0b0b12]/95 px-7 pb-5 pt-7">
-              <p className="type-micro text-white/30">Almost there</p>
+              <p className="type-micro text-white/50">Almost there</p>
               <h3 className="type-editorial mt-3 text-2xl text-white">
                 Does this look right?
               </h3>
-              <p className="mt-2 text-[0.8125rem] leading-6 text-white/45">
+              <p className="mt-2 text-[0.8125rem] leading-6 text-white/60">
                 Check your details before we open WhatsApp.
               </p>
             </div>
@@ -820,7 +839,7 @@ export default function OrderForm({ templateName, displayedPrice }) {
 function Row({ label, value, highlight }) {
   return (
     <div className="flex items-start justify-between gap-5">
-      <p className="type-micro shrink-0 pt-1 text-white/30">{label}</p>
+      <p className="type-micro shrink-0 pt-1 text-white/50">{label}</p>
       <p
         className={`min-w-0 whitespace-pre-wrap break-words text-right text-[0.875rem] ${
           highlight ? 'font-semibold text-pink-200' : 'text-white/75'
